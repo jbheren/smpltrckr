@@ -91,6 +91,23 @@ cd smpltrckr
 cargo install --path .      # `smpltrckr` を ~/.cargo/bin に入れます
 ```
 
+### Arch と Omarchy（ローカルパッケージ）
+
+リリースのバイナリ用の `PKGBUILD` が `packaging/arch/` にあります（AUR にはまだありません）。
+`smpltrckr` 本体、汎用の `.desktop` エントリ、アイコンをインストールするので、どのデスクトップのランチャーにも表示されます。
+
+```sh
+cd packaging/arch
+makepkg -si          # インストール時に sudo を求められます
+```
+
+Omarchy でタイル表示のターミナルウィンドウで開くエントリ（`SUPER + SPACE`）を作るには：
+
+```sh
+omarchy-tui-install smpltrckr "smpltrckr edit" tile smpltrckr
+```
+
+
 > **macOS** でも動くはずです（音は CoreAudio 経由）が、まだ試していません。
 > Windows は今のところ非対応です。
 

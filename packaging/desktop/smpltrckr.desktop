@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=smpltrckr
+GenericName=Music Tracker
+Comment=A ProTracker-style tracker for the terminal, played by hand or by an AI agent
+Comment[fr]=Un tracker de type ProTracker pour le terminal, joué à la main ou par un agent IA
+Comment[ja]=ターミナルで動く ProTracker 風トラッカー（手でも AI エージェントでも演奏できます）
+Exec=smpltrckr edit %f
+Icon=smpltrckr
+Terminal=true
+Categories=AudioVideo;Audio;Midi;Sequencer;ConsoleOnly;
+MimeType=audio/x-mod;
+Keywords=tracker;mod;protracker;music;chiptune;
+StartupWMClass=smpltrckr
