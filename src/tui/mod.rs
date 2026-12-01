@@ -75,6 +75,7 @@ pub fn run(
         }
     };
 
+    let mut publisher = crate::state::Publisher::new();
     app.splash = Some(std::time::Instant::now());
     let mut terminal = ratatui::init();
     let result = (|| -> anyhow::Result<()> {
@@ -83,6 +84,9 @@ pub fn run(
                 app.run_job(job);
             }
             app.tick();
+            if let Some(p) = publisher.as_mut() {
+                p.publish(app.snapshot());
+            }
             terminal.draw(|f| view::draw(f, &app))?;
             if event::poll(Duration::from_millis(16))?
                 && let Event::Key(key) = event::read()?
@@ -94,5 +98,6 @@ pub fn run(
     })();
     ratatui::restore();
     drop(live);
+    drop(publisher);
     result
 }

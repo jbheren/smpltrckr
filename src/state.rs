@@ -1,0 +1,127 @@
+//! The state contract: while an editor is open it publishes a small JSON file that outside
+//! layers (a bar widget, a script) can read. Read-only for them, never a command channel.
+//! Format in `docs/etat.md`. « Un fanal pour la vigie. »
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+
+/// Version of the file format; bump on any breaking change.
+pub const VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct State {
+    pub version: u32,
+    pub pid: u32,
+    /// Song title (free text from the file: show it as plain text, never interpret it).
+    pub title: String,
+    /// File name of the song (no folder), if it has one.
+    pub file: Option<String>,
+    pub playing: bool,
+    pub dirty: bool,
+    /// Position in the order list and row, 0-based.
+    pub position: usize,
+    pub row: usize,
+    pub bpm: u32,
+    pub speed: u32,
+    /// Agents connected to this editor.
+    pub agents: usize,
+    /// An agent changed something in the last two seconds.
+    pub agent_active: bool,
+}
+
+/// Rewrites the state file when something changed, at most a few times per second, and
+/// removes it when dropped. Write errors are ignored: the state is a courtesy.
+pub struct Publisher {
+    path: PathBuf,
+    last: Option<State>,
+    written: Instant,
+}
+
+impl Publisher {
+    /// `None` when publishing is disabled (`SMPLTRCKR_STATE=off`).
+    pub fn new() -> Option<Self> {
+        Some(Self::at(crate::paths::state_path()?))
+    }
+
+    pub fn at(path: PathBuf) -> Self {
+        Self {
+            path,
+            last: None,
+            written: Instant::now() - Duration::from_secs(1),
+        }
+    }
+
+    pub fn publish(&mut self, state: State) {
+        if self.last.as_ref() == Some(&state) || self.written.elapsed() < Duration::from_millis(200)
+        {
+            return;
+        }
+        self.written = Instant::now();
+        if let Ok(json) = serde_json::to_string(&state) {
+            // Write beside, then rename: a reader never sees half a file.
+            let tmp = self.path.with_extension("json.tmp");
+            if write_private(&tmp, json.as_bytes()).is_ok() {
+                let _ = std::fs::rename(&tmp, &self.path);
+            }
+        }
+        self.last = Some(state);
+    }
+}
+
+fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(path)?;
+    f.write_all(bytes)
+}
+
+impl Drop for Publisher {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample() -> State {
+        State {
+            version: VERSION,
+            pid: 1,
+            title: "Démo \"x\"".into(),
+            file: Some("demo.mod".into()),
+            playing: true,
+            dirty: false,
+            position: 0,
+            row: 3,
+            bpm: 125,
+            speed: 6,
+            agents: 1,
+            agent_active: false,
+        }
+    }
+
+    #[test]
+    fn publishes_json_and_cleans_up() {
+        let path = std::env::temp_dir().join(format!("smpltrckr-test-{}.json", std::process::id()));
+        {
+            let mut p = Publisher::at(path.clone());
+            p.publish(sample());
+            let v: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            assert_eq!(v["version"], 1);
+            assert_eq!(v["title"], "Démo \"x\"");
+            assert_eq!(v["playing"], true);
+            assert_eq!(v["row"], 3);
+        }
+        assert!(!path.exists(), "the file goes away with the editor");
+    }
+}
