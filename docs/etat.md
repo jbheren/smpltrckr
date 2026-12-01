@@ -12,19 +12,21 @@ All paths come from `src/paths.rs` (the `directories` crate), the single place t
 
 ## When
 
-Rewritten by `src/state.rs` from the TUI loop when a value changed, at most every 200 ms (during playback `row` changes, so about 5 writes per second). Written beside then renamed (a reader never sees half a file), mode 0600, removed when the editor quits. After a crash the file may remain: check that `pid` is alive.
+Rewritten by `src/state.rs` from the TUI loop when a value changed, at most every 200 ms (during playback `row` changes, so about 5 writes per second), and every 2 s when nothing changed (heartbeat). Written beside then renamed (a reader never sees half a file), mode 0600, removed when the editor quits. After a crash the file may remain: a reader treats a file whose `updated` is older than about 6 s as stale (the editor is gone). Never run a command built from `pid` or any other field.
 
 ## Format (version 1)
 
 ```json
 {"version":1,"pid":1165518,"title":"Kaze no Uta","file":"kaze-no-uta.mod","playing":true,
- "dirty":false,"position":0,"row":13,"bpm":100,"speed":6,"agents":0,"agent_active":false}
+ "dirty":false,"position":0,"row":13,"bpm":100,"speed":6,"agents":0,"agent_active":false,
+ "updated":1764622400}
 ```
 
 | Key | Meaning |
 |---|---|
 | `version` | format version; readers ignore a version they do not know |
-| `pid` | process id of the editor |
+| `pid` | process id of the editor (informational) |
+| `updated` | unix time in seconds of the last write; heartbeat every 2 s |
 | `title` | song title, free text from the file: display as plain text only |
 | `file` | file name of the song without folder, or `null` |
 | `playing` | playback running |

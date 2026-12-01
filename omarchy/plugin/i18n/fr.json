@@ -1,0 +1,6 @@
+{
+  "widget.untitled": "Sans titre",
+  "widget.playing": "en lecture",
+  "widget.stopped": "arrêté",
+  "widget.agents": { "one": "%1 agent connecté", "other": "%1 agents connectés" }
+}

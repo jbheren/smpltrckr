@@ -10,6 +10,9 @@ use serde::Serialize;
 /// Version of the file format; bump on any breaking change.
 pub const VERSION: u32 = 1;
 
+/// An unchanged state is still rewritten this often (the `updated` field).
+const HEARTBEAT: Duration = Duration::from_secs(2);
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct State {
     pub version: u32,
@@ -54,12 +57,19 @@ impl Publisher {
     }
 
     pub fn publish(&mut self, state: State) {
-        if self.last.as_ref() == Some(&state) || self.written.elapsed() < Duration::from_millis(200)
-        {
+        let age = self.written.elapsed();
+        let unchanged = self.last.as_ref() == Some(&state);
+        // Unchanged: a heartbeat every 2 s tells readers the editor is still alive.
+        if age < Duration::from_millis(200) || (unchanged && age < HEARTBEAT) {
             return;
         }
         self.written = Instant::now();
-        if let Ok(json) = serde_json::to_string(&state) {
+        let mut value = serde_json::to_value(&state).unwrap_or_default();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        value["updated"] = now.into();
+        if let Ok(json) = serde_json::to_string(&value) {
             // Write beside, then rename: a reader never sees half a file.
             let tmp = self.path.with_extension("json.tmp");
             if write_private(&tmp, json.as_bytes()).is_ok() {
@@ -121,6 +131,7 @@ mod tests {
             assert_eq!(v["title"], "Démo \"x\"");
             assert_eq!(v["playing"], true);
             assert_eq!(v["row"], 3);
+            assert!(v["updated"].as_u64().unwrap() > 1_700_000_000);
         }
         assert!(!path.exists(), "the file goes away with the editor");
     }

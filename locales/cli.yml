@@ -44,6 +44,10 @@ cli.roundtrip_failures:
   en: "%{failures} file(s) failed"
   fr: "%{failures} fichier(s) en échec"
   ja: "%{failures} ファイルが失敗しました"
+cli.plugin_installed:
+  en: "widget installed in %{path}. Add it to the bar: omarchy bar put jbheren.smpltrckr"
+  fr: "widget installé dans %{path}. Ajoutez-le à la barre : omarchy bar put jbheren.smpltrckr"
+  ja: "ウィジェットを %{path} にインストールしました。バーに追加: omarchy bar put jbheren.smpltrckr"
 cli.playing:
   en: "playing \"%{title}\" (%{voices} voices) — Ctrl-C to stop"
   fr: "lecture de « %{title} » (%{voices} voies) — Ctrl-C pour arrêter"

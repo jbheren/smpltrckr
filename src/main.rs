@@ -38,6 +38,11 @@ enum Command {
         #[arg(long)]
         theme: Option<String>,
     },
+    /// Omarchy extras (the bar widget). Nothing here is needed to use smpltrckr.
+    Omarchy {
+        #[command(subcommand)]
+        action: OmarchyAction,
+    },
     /// Plays a test sound and measures audio latency and dropouts.
     Tone {
         /// Playback duration in seconds.
@@ -81,6 +86,16 @@ enum Command {
         max_seconds: f64,
         #[command(flatten)]
         mix: MixArgs,
+    },
+}
+
+#[derive(Subcommand)]
+enum OmarchyAction {
+    /// Copies the bar widget into ~/.config/omarchy/plugins/jbheren.smpltrckr/.
+    InstallPlugin {
+        /// Plugins folder to use instead of ~/.config/omarchy/plugins.
+        #[arg(long)]
+        dir: Option<PathBuf>,
     },
 }
 
@@ -152,6 +167,19 @@ fn main() -> anyhow::Result<()> {
             keyboard,
             theme,
         } => tui::run(file, keyboard, theme),
+        Command::Omarchy {
+            action: OmarchyAction::InstallPlugin { dir },
+        } => {
+            let plugins = dir
+                .or_else(smpltrckr::omarchy::plugins_dir)
+                .context("no configuration folder found")?;
+            let target = smpltrckr::omarchy::install_plugin(&plugins)?;
+            println!(
+                "{}",
+                t!("cli.plugin_installed", path = target.display().to_string())
+            );
+            Ok(())
+        }
         Command::Tone { seconds } => tone::run(seconds),
         Command::Mcp => mcp::run(),
         Command::Dump { file, pattern } => dump(&file, pattern),

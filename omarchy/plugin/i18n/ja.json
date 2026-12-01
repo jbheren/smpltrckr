@@ -1,0 +1,6 @@
+{
+  "widget.untitled": "無題",
+  "widget.playing": "再生中",
+  "widget.stopped": "停止中",
+  "widget.agents": { "other": "エージェント %1 件が接続中" }
+}

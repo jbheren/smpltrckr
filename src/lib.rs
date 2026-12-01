@@ -10,6 +10,7 @@ pub mod lang;
 pub mod mcp;
 pub mod monitor;
 pub mod note;
+pub mod omarchy;
 pub mod paths;
 pub mod reference;
 pub mod render;
