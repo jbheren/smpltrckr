@@ -318,9 +318,9 @@ fn draw_pattern(f: &mut Frame, app: &App, area: Rect) {
                 th.dim
             });
             let mut spans = vec![Span::styled(format!("{row:02} "), number_style)];
-            for v in 0..channels {
+            for (v, row_cell) in pattern.rows[row].iter().enumerate().take(channels) {
                 spans.push("│ ".fg(th.dim));
-                let text = cell_to_text(&pattern.rows[row][v]);
+                let text = cell_to_text(row_cell);
                 let cursor_field = (offset == 0 && v == app.voice && app.focus == Focus::Pattern)
                     .then_some(app.field);
                 let marked = app
