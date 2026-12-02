@@ -3,7 +3,7 @@
 # Installs the binary of the GitHub release. For the AUR, copy the files with `cp -L` first
 # (smpltrckr.desktop and smpltrckr.svg here are links to ../desktop/).
 pkgname=smpltrckr-bin
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='A ProTracker-style tracker for the terminal, played by hand or by an AI agent over MCP'
 arch=('x86_64' 'aarch64')
@@ -16,9 +16,11 @@ conflicts=('smpltrckr')
 source=('smpltrckr.desktop' 'smpltrckr.svg' 'smpltrckr-256.png')
 source_x86_64=("smpltrckr-$pkgver-x86_64.tar.gz::$url/releases/download/v$pkgver/smpltrckr-v$pkgver-x86_64-linux.tar.gz")
 source_aarch64=("smpltrckr-$pkgver-aarch64.tar.gz::$url/releases/download/v$pkgver/smpltrckr-v$pkgver-aarch64-linux.tar.gz")
-sha256sums=('SKIP' 'SKIP' 'SKIP')
-sha256sums_x86_64=('7146aa901309907a983e6dd386dc731f3a5cdcbcd5e644a219f162bca9438b58')
-sha256sums_aarch64=('95f3f7d53eb591b7ff583ca4e5a83bbac71aac7fb41b3534423b5a06dcaf3910')
+sha256sums=('cd90eaf9ad1c2950112ce284b162f570faf22667d087dc64a1364be1f92d3cd3'
+            '0e3fb30f9923debf7fa1c5451f4d81c09c34b7e34d9ff7a7059009aa1c9f53e7'
+            'ec3ec2444ececb08f7b7466877de0e93f383fa309bf4071ef52745d599c88ace')
+sha256sums_x86_64=('b646b6ddc3d70c7e108ea310053d37a606135b2a9e4f8a864343bd922e83d15c')
+sha256sums_aarch64=('d35fe57738e8a1f6dc2d1e2cfb7b584750c24fbd0cda00f1fdc87967f9aa3f63')
 
 package() {
   cd "smpltrckr-v$pkgver-$CARCH-linux"
