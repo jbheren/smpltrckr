@@ -4,7 +4,7 @@ const fs = require("fs");
 const src = fs.readFileSync(__dirname + "/Model.js", "utf8").replace(/^\.pragma.*$/m, "");
 const m = { exports: {} };
 new Function("module", src)(m);
-const { parseState, statePath, cleanText, vuText } = m.exports;
+const { parseState, statePath, cleanText, ballistics } = m.exports;
 
 const now = 1_800_000_000;
 const ok = JSON.stringify({ version: 1, title: "Kaze", playing: true, dirty: false, position: 2, row: 9,
@@ -27,18 +27,33 @@ assert.strictEqual(parseState(JSON.stringify({ version: 1, title: 42, agents: "9
 s = parseState(JSON.stringify({ version: 1, agents: 1e9, updated: now }), now);
 assert.strictEqual(s.agents, 99);
 
-// VU meter: one character per voice, bounded width, hostile values clamped, none when stopped.
-s = parseState(JSON.stringify({ version: 1, playing: true, levels: [0, 4, 8, 2], updated: now }), now);
+// Meter: one global level 0..1, hostile values clamped, zero when stopped.
+s = parseState(JSON.stringify({ version: 1, playing: true, levels: [0, 4, 8, 2], level: 57, updated: now }), now);
 assert.deepStrictEqual(s.levels, [0, 4, 8, 2]);
-assert.strictEqual(vuText(s.levels), "▁▄█▂");
-s = parseState(JSON.stringify({ version: 1, playing: false, levels: [8, 8], updated: now }), now);
-assert.strictEqual(vuText(s.levels), "", "stopped: no meter");
+assert.strictEqual(s.level, 0.57);
+s = parseState(JSON.stringify({ version: 1, playing: false, levels: [8, 8], level: 90, updated: now }), now);
+assert.strictEqual(s.level, 0, "stopped: no meter");
+assert.strictEqual(parseState(JSON.stringify({ version: 1, playing: true, level: 1e9, updated: now }), now).level, 1);
+assert.strictEqual(parseState(JSON.stringify({ version: 1, playing: true, level: -5, updated: now }), now).level, 0);
+assert.strictEqual(parseState(JSON.stringify({ version: 1, playing: true, level: "99", levels: [2, 4], updated: now }), now).level, 0.5,
+  "a level that is not a number falls back to the voices");
 s = parseState(JSON.stringify({ version: 1, playing: true, levels: [99, -1, "x", 3.7], updated: now }), now);
 assert.deepStrictEqual(s.levels, [8, 0, 0, 3]);
-assert.strictEqual(parseState(JSON.stringify({ version: 1, playing: true, levels: "8888", updated: now }), now).levels.length, 0);
-const many = Array.from({ length: 32 }, (_, i) => (i === 31 ? 8 : 1));
-assert.strictEqual(vuText(many), "▁▁▁▁▁▁▁█", "32 voices fold into 8 characters");
-assert.strictEqual(vuText([]), "");
+assert.strictEqual(s.level, 1, "older editor: loudest voice");
+assert.strictEqual(parseState(JSON.stringify({ version: 1, playing: true, levels: "8888", updated: now }), now).level, 0);
+
+// Ballistics: fast attack, slow steady fall, never past the target, bad input harmless.
+let v = 0;
+for (let i = 0; i < 6; i++) v = ballistics(v, 1, 1 / 60);
+assert(v > 0.99, "attack reaches the peak within 100 ms");
+v = 1;
+for (let i = 0; i < 30; i++) v = ballistics(v, 0, 1 / 60);
+assert(v > 0.5 && v < 0.6, "half a second later the bar is still falling: " + v);
+for (let i = 0; i < 60; i++) v = ballistics(v, 0, 1 / 60);
+assert.strictEqual(v, 0, "it lands on the floor");
+assert.strictEqual(ballistics(0.8, 0.79, 1), 0.79, "the fall stops at the target");
+assert.strictEqual(ballistics(NaN, Infinity, -1), 0);
+assert(ballistics(0, 1, 10) <= 1);
 
 assert.strictEqual(statePath("off", "/run/user/1000", "/tmp", "jb"), "");
 assert.strictEqual(statePath("", "/run/user/1000", "/tmp", "jb"), "/run/user/1000/smpltrckr-state.json");

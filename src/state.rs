@@ -38,12 +38,20 @@ pub struct State {
     pub agent_active: bool,
     /// Recent level of each voice, 0 to 8 (one step per ▁▂▃▄▅▆▇█); empty when stopped.
     pub levels: Vec<u8>,
+    /// Recent peak of the whole mix, 0 to 100 (see `level_percent`); 0 when stopped.
+    pub level: u8,
 }
 
 /// A voice peak (0.0 to 1.0) as a meter step from 0 to 8. The square root lifts quiet voices,
 /// so a bar meter stays lively without clipping the loud ones.
 pub fn level_step(peak: f32) -> u8 {
     ((peak * 2.0).clamp(0.0, 1.0).sqrt() * 8.0).round() as u8
+}
+
+/// The master peak (0.0 to 1.0) as a percentage for the single-bar meter, doubled and
+/// square-root scaled like the voices: the mix rarely peaks past one half.
+pub fn level_percent(peak: f32) -> u8 {
+    ((peak * 2.0).clamp(0.0, 1.0).sqrt() * 100.0).round() as u8
 }
 
 /// Rewrites the state file when something changed, at most a few times per second, and
@@ -134,6 +142,7 @@ mod tests {
             agents: 1,
             agent_active: false,
             levels: vec![0, 4, 8, 2],
+            level: 57,
         }
     }
 
@@ -143,6 +152,10 @@ mod tests {
         assert_eq!(level_step(0.5), 8);
         assert_eq!(level_step(3.0), 8);
         assert_eq!(level_step(0.125), 4);
+        assert_eq!(level_percent(0.0), 0);
+        assert_eq!(level_percent(0.125), 50);
+        assert_eq!(level_percent(2.0), 100);
+        assert_eq!(level_percent(f32::NAN), 0);
     }
 
     #[test]
@@ -158,6 +171,7 @@ mod tests {
             assert_eq!(v["playing"], true);
             assert_eq!(v["row"], 3);
             assert_eq!(v["levels"], serde_json::json!([0, 4, 8, 2]));
+            assert_eq!(v["level"], 57);
             assert!(v["updated"].as_u64().unwrap() > 1_700_000_000);
         }
         assert!(!path.exists(), "the file goes away with the editor");

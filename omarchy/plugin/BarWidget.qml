@@ -2,11 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
 // Bar widget for smpltrckr. Reads the state file the editor publishes (docs/etat.md in the
-// smpltrckr repository): ▶ with a small ASCII VU meter while playing, ■ when stopped, and the
+// smpltrckr repository): ▶ with a thin level bar while playing, ■ when stopped, and the
 // song title in a bounded width that scrolls when it does not fit. A click opens or focuses
 // the editor. The file is untrusted: text goes through Model.js and is displayed as plain
 // text, and the only command this widget runs is a fixed string.
@@ -50,7 +51,18 @@ BarWidget {
 
   // Playing: ▶, stopped: ■ (plain Unicode, no dependence on a Nerd Font).
   readonly property string glyph: info.playing ? "▶" : "■"
-  readonly property string meter: info.playing ? Model.vuText(info.levels) : ""
+  // The level bar: shown while playing, horizontal bar only, and not with reduced motion
+  // (a moving bar is all it is).
+  readonly property bool meterOn: info.playing && !vertical && Style.duration(1000) > 0
+  // Displayed level, 0..1, eased frame by frame toward info.level (Model.ballistics).
+  property real shown: 0
+  onMeterOnChanged: if (!meterOn) shown = 0
+
+  FrameAnimation {
+    // Runs only while the bar is shown and not yet at rest.
+    running: root.meterOn && (root.shown > 0.001 || root.info.level > 0)
+    onTriggered: root.shown = Model.ballistics(root.shown, root.info.level, frameTime)
+  }
   readonly property string tip: {
     if (!info.visible) return ""
     var line = info.title !== "" ? info.title : strings.t("widget.untitled")
@@ -105,16 +117,29 @@ BarWidget {
         renderType: Text.NativeRendering
       }
 
-      Text {
-        id: meterText
-        visible: root.meter !== "" && !root.vertical
+      // One thin bar in the theme accent, fixed width so the title never moves with it.
+      Item {
+        id: meter
+        visible: root.meterOn
         anchors.verticalCenter: parent.verticalCenter
-        textFormat: Text.PlainText
-        text: root.meter
-        color: button.ink
-        font.family: button.fontFamily
-        font.pixelSize: Style.font.body
-        renderType: Text.NativeRendering
+        width: Style.space(28)
+        height: Math.max(2, Style.space(3))
+
+        Rectangle {
+          // The track, barely there.
+          anchors.fill: parent
+          radius: height / 2
+          color: Commons.Color.accent
+          opacity: 0.2
+        }
+
+        Rectangle {
+          height: parent.height
+          width: Math.round(parent.width * Math.max(0, Math.min(1, root.shown)))
+          radius: height / 2
+          color: Commons.Color.accent
+          antialiasing: true
+        }
       }
 
       // Bounded title box; a longer title scrolls slowly in a loop, a short one stays still.

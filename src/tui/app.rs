@@ -217,6 +217,11 @@ impl App {
             } else {
                 Vec::new()
             },
+            level: if self.running {
+                crate::state::level_percent(self.audio.monitor.level(None))
+            } else {
+                0
+            },
         }
     }
 

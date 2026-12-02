@@ -123,3 +123,43 @@ Rendu hors écran (×2 ; de haut en bas : arrêt, lecture, titre long en lecture
 
 - [ ] Relancer smpltrckr (nouveau binaire) puis, écran déverrouillé, me laisser prendre les deux captures grim (ou les prendre : `grim -g "$(slurp)" docs/media/barre-lecture.png`).
 - [ ] La largeur de 160 px te va-t-elle ? Sinon `"maxWidth"` dans `shell.json`, ou je change la valeur par défaut.
+
+## VU-mètre, une barre (02/12/2026)
+
+Brief : `BRIEF-widget-vumetre-2.md` (choix 2 de JB : une seule barre fine, retombée douce).
+
+### Résumé
+
+1. Le VU-mètre ASCII par voie est remplacé par **une barre fine horizontale** (28 × 3 px à l'échelle du thème, bouts arrondis) dans la **couleur d'accent du thème** (`Commons.Color.accent`, suit le thème à chaud), sur un rail de la même couleur à 20 % d'opacité.
+2. **Largeur fixe réservée** : seul le remplissage varie, le titre ne bouge plus pendant la lecture. La barre n'apparaît qu'en lecture ; à l'arrêt, ■ et le titre (le widget se resserre une fois, en douceur).
+3. **Balistique côté widget** (`Model.ballistics`, testée sous node) : attaque rapide (constante de 20 ms, pic atteint en moins de 100 ms) et retombée régulière (pleine échelle en 1,2 s), calculées à chaque image (`FrameAnimation`, arrêtée quand la barre est au repos). Le fichier arrive 10 fois par seconde : plus de saut ni de clignotement.
+4. **Mouvement réduit** (`Style.duration` à 0) : barre masquée, ▶ seul.
+5. **Fichier d'état** : nouveau champ `level` (mixage complet, 0 à 100, même échelle racine que `levels`), toujours en version 1 ; `levels` reste. Un éditeur plus ancien sans `level` : le widget prend la voie la plus forte. Documenté dans `docs/etat.md`.
+6. Shell redémarré (`omarchy restart shell`, session non verrouillée), aucune erreur du widget dans son journal. Capture faite dans la vraie barre.
+
+### Vérifications
+
+```
+cargo fmt --check                          -> OK
+cargo clippy --all-targets -- -D warnings  -> OK
+cargo test                                 -> 79 passed (+ corpus 1)
+node omarchy/plugin/test-model.js          -> model tests OK (niveau, valeurs hostiles, balistique)
+cargo build --release ; smpltrckr omarchy install-plugin ; omarchy plugin validate  -> rc=0
+omarchy restart shell                      -> rc=0
+```
+
+Fichier d'état en pty (release, `caribmem.mod`, 5 s) : 44 écritures distinctes, `level` réparti `0:5 10:1 20:7 30:10 40:8 50:3 60:5 80:5` (par dizaine) ; à l'arrêt `level` 0 et `levels` vide ; fichier supprimé à la sortie.
+
+Barre réelle (grim sur la zone du widget, ~20 images/s pendant 7 s de `kaze-no-uta.mod` puis l'arrêt) : sur les 35 px physiques de la barre, le remplissage monte jusqu'à 16 px d'une image à l'autre et redescend de 1 à 2 px par image.
+
+![barre en lecture puis à l'arrêt](media/widget-vumetre-barre.gif)
+
+### Reste
+
+- Kaze no Uta est calme : la barre plafonne vers les deux tiers. Si JB la veut plus remplie, relever l'échelle de `level_percent` (une ligne).
+- `wf-recorder` n'est pas installé : capture faite avec grim image par image (`sudo pacman -S wf-recorder` si on veut de vraies vidéos plus tard).
+
+### Besoin de JB
+
+- [ ] L'allure te va-t-elle (épaisseur 3 px, largeur 28 px, rail à 20 %) ?
+- [ ] Retombée : 1,2 s pour la pleine échelle, ou plus lente / plus rapide ?
