@@ -3,14 +3,16 @@
 Read this first when you pick the project up. `PLAN.md` (in French) holds the full plan, JB's decisions
 and what each phase delivered. `README.md` describes the program as users see it.
 
-## Where things stand (2026-10-04)
+## Where things stand (2026-12-02)
 
-- Phases 0 to 6 of `PLAN.md` are done and validated by JB. **v0.1.0 is released** on
-  https://github.com/jbheren/smpltrckr (public), with Linux x86_64 and ARM64 binaries.
+- Phases 0 to 6 of `PLAN.md` are done and validated by JB. **v0.2.0 is released** on
+  https://github.com/jbheren/smpltrckr (public), with Linux x86_64 and ARM64 binaries. It adds the
+  Omarchy layer of `PLAN-omarchy.md` (state file, bar widget, menu, Arch package): see `CHANGELOG.md`.
+- Work briefs live in `docs/briefs/`; progress notes in `docs/`.
 - Local `main` may be ahead of `origin/main`: check with `git status` / `git log origin/main..`.
   Commits stay local until JB asks for a push.
 - Next, in no fixed order and only when JB asks:
-  - **Omarchy plugin**: find out how Omarchy ships third-party apps (AUR package, menu entry, launcher).
+  - **AUR** `smpltrckr-bin` and an entry in Omarchy's Install menu: prepared, published by JB only.
   - **macOS** (untested; Option key, Mac AZERTY) and **Windows** (local HTTP transport with a token
     instead of the Unix socket).
   - Workflows: `actions/checkout` to v5 (Node 20 deprecated), pin the CI Ubuntu version.

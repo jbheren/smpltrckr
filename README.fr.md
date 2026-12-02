@@ -67,9 +67,9 @@ Récupère l'archive de ta machine dans la [dernière release](https://github.co
 
 ```sh
 arch=$(uname -m)        # x86_64 ou aarch64
-curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.1.0/smpltrckr-v0.1.0-$arch-linux.tar.gz
-tar xzf smpltrckr-v0.1.0-$arch-linux.tar.gz
-install -m 755 smpltrckr-v0.1.0-$arch-linux/smpltrckr ~/.local/bin/
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.2.0/smpltrckr-v0.2.0-$arch-linux.tar.gz
+tar xzf smpltrckr-v0.2.0-$arch-linux.tar.gz
+install -m 755 smpltrckr-v0.2.0-$arch-linux/smpltrckr ~/.local/bin/
 smpltrckr edit
 ```
 
@@ -107,6 +107,21 @@ Sous Omarchy, pour l'entrée qui ouvre une fenêtre de terminal en mosaïque (`S
 ```sh
 omarchy-tui-install smpltrckr "smpltrckr edit" tile smpltrckr
 ```
+
+#### Extras Omarchy (facultatifs)
+
+- **Widget de barre** : état de lecture, titre du morceau (qui défile pendant la lecture) et une barre
+  de niveau fine dans la couleur d'accent de ton thème. Le widget est embarqué dans le binaire :
+
+  ```sh
+  smpltrckr omarchy install-plugin      # le copie dans ~/.config/omarchy/plugins/jbheren.smpltrckr/
+  omarchy bar put jbheren.smpltrckr
+  ```
+
+- **Menu** : `omarchy/menu.jsonc` ajoute une entrée `smpltrckr` (ouvrir, ouvrir flottant) au menu
+  Omarchy ; fusionne ses clés dans `~/.config/omarchy/extensions/omarchy-menu.jsonc`.
+- Les deux lisent un petit fichier d'état que l'éditeur écrit tant qu'il est ouvert (lecture seule,
+  jamais un canal de commandes) : voir [docs/etat.md](docs/etat.md). `SMPLTRCKR_STATE=off` le désactive.
 
 
 > **macOS** devrait fonctionner (le son passe par CoreAudio), mais n'a pas encore été testé.

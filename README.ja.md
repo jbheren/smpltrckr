@@ -67,9 +67,9 @@ smpltrckr は Amiga の **ProTracker** の精神を受け継ぎ、ターミナ�
 
 ```sh
 arch=$(uname -m)        # x86_64 または aarch64
-curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.1.0/smpltrckr-v0.1.0-$arch-linux.tar.gz
-tar xzf smpltrckr-v0.1.0-$arch-linux.tar.gz
-install -m 755 smpltrckr-v0.1.0-$arch-linux/smpltrckr ~/.local/bin/
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.2.0/smpltrckr-v0.2.0-$arch-linux.tar.gz
+tar xzf smpltrckr-v0.2.0-$arch-linux.tar.gz
+install -m 755 smpltrckr-v0.2.0-$arch-linux/smpltrckr ~/.local/bin/
 smpltrckr edit
 ```
 
@@ -106,6 +106,21 @@ Omarchy でタイル表示のターミナルウィンドウで開くエントリ
 ```sh
 omarchy-tui-install smpltrckr "smpltrckr edit" tile smpltrckr
 ```
+
+#### Omarchy 向けの追加機能（任意）
+
+- **バーウィジェット**：再生状態、曲名（再生中はスクロール）、テーマのアクセントカラーの細いレベルバー。
+  ウィジェットはバイナリに同梱されています：
+
+  ```sh
+  smpltrckr omarchy install-plugin      # ~/.config/omarchy/plugins/jbheren.smpltrckr/ にコピー
+  omarchy bar put jbheren.smpltrckr
+  ```
+
+- **メニュー**：`omarchy/menu.jsonc` は Omarchy メニューに `smpltrckr` の項目（開く、フローティングで開く）を
+  追加します。キーを `~/.config/omarchy/extensions/omarchy-menu.jsonc` にマージしてください。
+- どちらもエディタが開いている間に書き出す小さな状態ファイルを読みます（読み取り専用で、コマンドの経路には
+  なりません）：[docs/etat.md](docs/etat.md) を参照。`SMPLTRCKR_STATE=off` で無効にできます。
 
 
 > **macOS** でも動くはずです（音は CoreAudio 経由）が、まだ試していません。
