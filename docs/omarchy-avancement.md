@@ -70,3 +70,56 @@ Le fichier d'état réel d'une session (pty) passé dans `Model.parseState` : `v
 - [ ] Garder le widget (§ 6.2) avec ce périmètre : titre, lecture, agent, clic pour ouvrir ?
 - [ ] Ajouter ou non la ligne `Co-Authored-By` demandée par la session malgré la règle d'`AGENTS.md` ?
 - [ ] Proposer plus tard le menu « Installer » d'Omarchy (pull request publique, § 6.4) ?
+
+## Titre et VU-mètre (02/12/2026)
+
+Brief : `BRIEF-widget-titre-vumetre.md`.
+
+### Résumé
+
+1. Chevauchement corrigé : le widget ne passe plus par `BarIconButton`, dont la largeur est fixée à celle d'une icône (`fixedWidth: slotSize`) alors que le libellé déborde, d'où l'icône voisine posée sur « K…ze no Uta ». Il s'appuie sur `WidgetButton` (clic, infobulle, enfoncement) avec une largeur calculée et réservée.
+2. Titre borné à 160 px (réglable : `"maxWidth"` dans l'entrée du widget de `shell.json`, comme `omarchy.active-window`). Plus long, il défile en boucle à 30 px/s après 2,5 s de pause, avec une seconde copie pour éviter le saut ; plus court, il reste immobile. En mouvement réduit (`Style.duration` à 0), il est coupé par « … ».
+3. VU-mètre : un caractère `▁▂▃▄▅▆▇█` par voie (8 caractères au plus, voies regroupées au-delà), à côté de ▶, seulement en lecture. À l'arrêt : ■ et le titre.
+4. Canal : champ `levels` (0 à 8 par voie) ajouté au fichier d'état existant, réécrit toutes les 100 ms en lecture (200 ms sinon). `$XDG_RUNTIME_DIR` est en mémoire (tmpfs) : aucune écriture disque. Les niveaux sont lus par le fil de l'interface dans le moniteur sans verrou : rien n'est demandé au fil audio. Format toujours en version 1 (champ ajouté, ignoré par un lecteur qui ne le connaît pas). Documenté dans `docs/etat.md`.
+5. Le widget lit le fichier 10 fois par seconde en lecture, 1 fois sinon.
+6. Contrôles verts ; widget réinstallé chez JB et rechargé à chaud par le shell, sans erreur dans son journal.
+7. **Captures grim non faites** : les deux écrans étaient en veille (DPMS off) puis verrouillés ; grim attend une image et bloque. À la place, rendu hors écran du vrai `BarWidget.qml` dans une copie du shell Omarchy (`QT_QPA_PLATFORM=offscreen`, `grabToImage`), ci-dessous.
+8. L'éditeur ouvert chez JB (pid 2142316, lancé avant la mise à jour) tourne encore avec l'ancien binaire : il ne publie pas `levels`. Le VU-mètre n'apparaîtra qu'après avoir relancé smpltrckr.
+
+### Vérifications
+
+```
+cargo fmt --check                          -> OK
+cargo clippy --all-targets -- -D warnings  -> OK
+cargo test                                 -> 79 passed (+ corpus 1)
+node omarchy/plugin/test-model.js          -> model tests OK (VU, bornes, valeurs hostiles)
+smpltrckr omarchy install-plugin ; omarchy plugin validate  -> rc=0
+journal du shell : « Local plugin changed, reloading: jbheren.smpltrckr », aucune erreur
+```
+
+Fichier d'état en pty (`SMPLTRCKR_STATE` et `SMPLTRCKR_SOCKET` dans un dossier temporaire, release, `kaze-no-uta.mod`) :
+
+```
+Kaze no Uta True 13 [0, 0, 8, 0]
+Kaze no Uta True 14 [0, 0, 7, 0]
+Kaze no Uta True 15 [0, 0, 0, 0]
+distinct writes over ~1.5 s of sampling: 10
+stop: False []
+exists after quit: False
+```
+
+Répartition des niveaux sur 4 s de `caribmem.mod` (corpus) : `0:72 1:1 2:8 3:17 4:14 5:14 6:6 7:12 8:16` (la voie 2 est muette dans ce passage).
+
+Rendu hors écran (×2 ; de haut en bas : arrêt, lecture, titre long en lecture capté en plein défilement, titre long à l'arrêt ; les blocs gris sont des voisins, plus recouverts) :
+
+![widget hors écran](media/widget-titre-vumetre-horsecran.png)
+
+### Reste
+
+- Captures grim de la vraie barre en lecture et à l'arrêt : à faire écran allumé, après avoir relancé l'éditeur.
+- Barre verticale : seul ▶/■ s'affiche (pas de titre ni de VU), non essayé.
+
+### Besoin de JB
+
+- [ ] Relancer smpltrckr (nouveau binaire) puis, écran déverrouillé, me laisser prendre les deux captures grim (ou les prendre : `grim -g "$(slurp)" docs/media/barre-lecture.png`).
+- [ ] La largeur de 160 px te va-t-elle ? Sinon `"maxWidth"` dans `shell.json`, ou je change la valeur par défaut.

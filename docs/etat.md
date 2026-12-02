@@ -12,14 +12,18 @@ All paths come from `src/paths.rs` (the `directories` crate), the single place t
 
 ## When
 
-Rewritten by `src/state.rs` from the TUI loop when a value changed, at most every 200 ms (during playback `row` changes, so about 5 writes per second), and every 2 s when nothing changed (heartbeat). Written beside then renamed (a reader never sees half a file), mode 0600, removed when the editor quits. After a crash the file may remain: a reader treats a file whose `updated` is older than about 6 s as stale (the editor is gone). Never run a command built from `pid` or any other field.
+Rewritten by `src/state.rs` from the TUI loop when a value changed, at most every 100 ms during playback (`levels` and `row` change, so about 10 writes per second) and every 200 ms otherwise, and every 2 s when nothing changed (heartbeat). Written beside then renamed (a reader never sees half a file), mode 0600, removed when the editor quits. After a crash the file may remain: a reader treats a file whose `updated` is older than about 6 s as stale (the editor is gone). Never run a command built from `pid` or any other field.
+
+### Why the levels go through this file
+
+The VU meter of the bar widget needs about ten values a second. They ride in the same file rather than in a second channel: `$XDG_RUNTIME_DIR` is a tmpfs (memory, never the disk), a rename of a few hundred bytes ten times a second costs nothing, and readers keep a single, read-only source. The levels are read by the TUI thread from the lock-free monitor (the same peaks the editor's meters show): nothing is asked of the audio thread. When stopped, `levels` is empty and writes fall back to the slower pace. Only the temp-folder fallback (no `XDG_RUNTIME_DIR`) may land on a disk; set `SMPLTRCKR_STATE=off` there if it matters.
 
 ## Format (version 1)
 
 ```json
 {"version":1,"pid":1165518,"title":"Kaze no Uta","file":"kaze-no-uta.mod","playing":true,
  "dirty":false,"position":0,"row":13,"bpm":100,"speed":6,"agents":0,"agent_active":false,
- "updated":1764622400}
+ "levels":[3,0,5,8],"updated":1764622400}
 ```
 
 | Key | Meaning |
@@ -35,5 +39,6 @@ Rewritten by `src/state.rs` from the TUI loop when a value changed, at most ever
 | `bpm`, `speed` | tempo and ticks per row |
 | `agents` | agents connected to this editor |
 | `agent_active` | an agent changed something in the last 2 seconds |
+| `levels` | recent peak of each voice, integers 0 to 8 (one step per `▁▂▃▄▅▆▇█`), square-root scaled; `[]` when stopped. Added within version 1: a reader that does not know it ignores it |
 
 Only one editor per user is expected (the live socket is single too); a second editor would overwrite the file.

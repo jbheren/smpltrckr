@@ -208,6 +208,15 @@ impl App {
             agent_active: self
                 .agent_active
                 .is_some_and(|t| t.elapsed().as_secs_f32() < 2.0),
+            // Read from the lock-free monitor: nothing asked of the audio thread.
+            levels: if self.running {
+                let m = &self.audio.monitor;
+                (0..m.voices())
+                    .map(|v| crate::state::level_step(m.level(Some(v))))
+                    .collect()
+            } else {
+                Vec::new()
+            },
         }
     }
 

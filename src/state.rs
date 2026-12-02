@@ -13,6 +13,10 @@ pub const VERSION: u32 = 1;
 /// An unchanged state is still rewritten this often (the `updated` field).
 const HEARTBEAT: Duration = Duration::from_secs(2);
 
+/// Shortest gap between two writes: 10 per second during playback (levels), 5 otherwise.
+const MIN_GAP_PLAYING: Duration = Duration::from_millis(100);
+const MIN_GAP: Duration = Duration::from_millis(200);
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct State {
     pub version: u32,
@@ -32,6 +36,14 @@ pub struct State {
     pub agents: usize,
     /// An agent changed something in the last two seconds.
     pub agent_active: bool,
+    /// Recent level of each voice, 0 to 8 (one step per ▁▂▃▄▅▆▇█); empty when stopped.
+    pub levels: Vec<u8>,
+}
+
+/// A voice peak (0.0 to 1.0) as a meter step from 0 to 8. The square root lifts quiet voices,
+/// so a bar meter stays lively without clipping the loud ones.
+pub fn level_step(peak: f32) -> u8 {
+    ((peak * 2.0).clamp(0.0, 1.0).sqrt() * 8.0).round() as u8
 }
 
 /// Rewrites the state file when something changed, at most a few times per second, and
@@ -60,7 +72,12 @@ impl Publisher {
         let age = self.written.elapsed();
         let unchanged = self.last.as_ref() == Some(&state);
         // Unchanged: a heartbeat every 2 s tells readers the editor is still alive.
-        if age < Duration::from_millis(200) || (unchanged && age < HEARTBEAT) {
+        let gap = if state.playing {
+            MIN_GAP_PLAYING
+        } else {
+            MIN_GAP
+        };
+        if age < gap || (unchanged && age < HEARTBEAT) {
             return;
         }
         self.written = Instant::now();
@@ -116,7 +133,16 @@ mod tests {
             speed: 6,
             agents: 1,
             agent_active: false,
+            levels: vec![0, 4, 8, 2],
         }
+    }
+
+    #[test]
+    fn level_steps() {
+        assert_eq!(level_step(0.0), 0);
+        assert_eq!(level_step(0.5), 8);
+        assert_eq!(level_step(3.0), 8);
+        assert_eq!(level_step(0.125), 4);
     }
 
     #[test]
@@ -131,6 +157,7 @@ mod tests {
             assert_eq!(v["title"], "Démo \"x\"");
             assert_eq!(v["playing"], true);
             assert_eq!(v["row"], 3);
+            assert_eq!(v["levels"], serde_json::json!([0, 4, 8, 2]));
             assert!(v["updated"].as_u64().unwrap() > 1_700_000_000);
         }
         assert!(!path.exists(), "the file goes away with the editor");
