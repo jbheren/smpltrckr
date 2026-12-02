@@ -1,0 +1,27 @@
+pkgbase = smpltrckr-bin
+	pkgdesc = A ProTracker-style tracker for the terminal, played by hand or by an AI agent over MCP
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/jbheren/smpltrckr
+	arch = x86_64
+	arch = aarch64
+	license = GPL-3.0-only
+	depends = alsa-lib
+	depends = glibc
+	depends = gcc-libs
+	provides = smpltrckr
+	conflicts = smpltrckr
+	options = !debug
+	options = !strip
+	source = smpltrckr.desktop
+	source = smpltrckr.svg
+	source = smpltrckr-256.png
+	sha256sums = cd90eaf9ad1c2950112ce284b162f570faf22667d087dc64a1364be1f92d3cd3
+	sha256sums = 0e3fb30f9923debf7fa1c5451f4d81c09c34b7e34d9ff7a7059009aa1c9f53e7
+	sha256sums = ec3ec2444ececb08f7b7466877de0e93f383fa309bf4071ef52745d599c88ace
+	source_x86_64 = smpltrckr-0.2.0-x86_64.tar.gz::https://github.com/jbheren/smpltrckr/releases/download/v0.2.0/smpltrckr-v0.2.0-x86_64-linux.tar.gz
+	sha256sums_x86_64 = b646b6ddc3d70c7e108ea310053d37a606135b2a9e4f8a864343bd922e83d15c
+	source_aarch64 = smpltrckr-0.2.0-aarch64.tar.gz::https://github.com/jbheren/smpltrckr/releases/download/v0.2.0/smpltrckr-v0.2.0-aarch64-linux.tar.gz
+	sha256sums_aarch64 = d35fe57738e8a1f6dc2d1e2cfb7b584750c24fbd0cda00f1fdc87967f9aa3f63
+
+pkgname = smpltrckr-bin
