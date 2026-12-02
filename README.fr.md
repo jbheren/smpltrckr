@@ -92,6 +92,23 @@ cd smpltrckr
 cargo install --path .      # installe `smpltrckr` dans ~/.cargo/bin
 ```
 
+### Arch et Omarchy (paquet local)
+
+Un `PKGBUILD` du binaire de release est dans `packaging/arch/` (pas encore sur l'AUR). Il installe
+`smpltrckr`, une entrée `.desktop` générique et des icônes : l'appli apparaît dans n'importe quel lanceur.
+
+```sh
+cd packaging/arch
+makepkg -si          # demande sudo pour installer le paquet
+```
+
+Sous Omarchy, pour l'entrée qui ouvre une fenêtre de terminal en mosaïque (`SUPER + ESPACE`) :
+
+```sh
+omarchy-tui-install smpltrckr "smpltrckr edit" tile smpltrckr
+```
+
+
 > **macOS** devrait fonctionner (le son passe par CoreAudio), mais n'a pas encore été testé.
 > Windows n'est pas pris en charge pour l'instant.
 

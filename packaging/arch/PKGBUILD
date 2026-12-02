@@ -1,0 +1,32 @@
+# Maintainer: jbheren
+# Local PKGBUILD (not published to the AUR: that is JB's decision, see PLAN-omarchy.md § 6.1).
+# Installs the binary of the GitHub release. For the AUR, copy the files with `cp -L` first
+# (smpltrckr.desktop and smpltrckr.svg here are links to ../desktop/).
+pkgname=smpltrckr-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A ProTracker-style tracker for the terminal, played by hand or by an AI agent over MCP'
+arch=('x86_64' 'aarch64')
+url='https://github.com/jbheren/smpltrckr'
+license=('GPL-3.0-only')
+depends=('alsa-lib' 'glibc' 'gcc-libs')
+options=('!debug' '!strip')
+provides=('smpltrckr')
+conflicts=('smpltrckr')
+source=('smpltrckr.desktop' 'smpltrckr.svg' 'smpltrckr-256.png')
+source_x86_64=("smpltrckr-$pkgver-x86_64.tar.gz::$url/releases/download/v$pkgver/smpltrckr-v$pkgver-x86_64-linux.tar.gz")
+source_aarch64=("smpltrckr-$pkgver-aarch64.tar.gz::$url/releases/download/v$pkgver/smpltrckr-v$pkgver-aarch64-linux.tar.gz")
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+sha256sums_x86_64=('7146aa901309907a983e6dd386dc731f3a5cdcbcd5e644a219f162bca9438b58')
+sha256sums_aarch64=('95f3f7d53eb591b7ff583ca4e5a83bbac71aac7fb41b3534423b5a06dcaf3910')
+
+package() {
+  cd "smpltrckr-v$pkgver-$CARCH-linux"
+  install -Dm755 smpltrckr "$pkgdir/usr/bin/smpltrckr"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  cd "$srcdir"
+  install -Dm644 smpltrckr.desktop "$pkgdir/usr/share/applications/smpltrckr.desktop"
+  install -Dm644 smpltrckr.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/smpltrckr.svg"
+  install -Dm644 smpltrckr-256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/smpltrckr.png"
+}

@@ -1,0 +1,6 @@
+{
+  "widget.untitled": "Untitled",
+  "widget.playing": "playing",
+  "widget.stopped": "stopped",
+  "widget.agents": { "one": "%1 agent connected", "other": "%1 agents connected" }
+}

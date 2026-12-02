@@ -1,0 +1,19 @@
+{
+  // smpltrckr entries for the Omarchy menu (SUPER + ALT + SPACE).
+  // Install: merge these keys into ~/.config/omarchy/extensions/omarchy-menu.jsonc
+  // (it hot-reloads on save). Nothing here is needed to run smpltrckr elsewhere.
+  // Actions are fixed commands: no data from song files ever reaches a shell.
+  "smpltrckr": {"icon": "󰎈", "label": "smpltrckr", "description": "tracker mod music chiptune"},
+  "smpltrckr.open": {
+    "icon": "󰎈",
+    "label": "Open the tracker",
+    "action": "omarchy-launch-or-focus-tui --app-id=smpltrckr smpltrckr edit",
+    "when": "command -v smpltrckr"
+  },
+  "smpltrckr.float": {
+    "icon": "󰖲",
+    "label": "Open in a floating window",
+    "action": "omarchy-launch-tui --app-id=TUI.float smpltrckr edit",
+    "when": "command -v smpltrckr"
+  }
+}

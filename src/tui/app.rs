@@ -183,6 +183,48 @@ impl App {
         }
     }
 
+    /// What outside layers may know about this editor (see `crate::state`).
+    pub fn snapshot(&self) -> crate::state::State {
+        crate::state::State {
+            version: crate::state::VERSION,
+            pid: std::process::id(),
+            title: self.song().display_title(),
+            file: self
+                .session
+                .path
+                .as_ref()
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().into_owned()),
+            playing: self.running,
+            dirty: self.session.dirty,
+            position: self.position,
+            row: self.row,
+            bpm: self.tempo.1,
+            speed: self.tempo.0,
+            agents: self
+                .agents
+                .as_ref()
+                .map_or(0, |a| a.load(std::sync::atomic::Ordering::Relaxed)),
+            agent_active: self
+                .agent_active
+                .is_some_and(|t| t.elapsed().as_secs_f32() < 2.0),
+            // Read from the lock-free monitor: nothing asked of the audio thread.
+            levels: if self.running {
+                let m = &self.audio.monitor;
+                (0..m.voices())
+                    .map(|v| crate::state::level_step(m.level(Some(v))))
+                    .collect()
+            } else {
+                Vec::new()
+            },
+            level: if self.running {
+                crate::state::level_percent(self.audio.monitor.level(None))
+            } else {
+                0
+            },
+        }
+    }
+
     pub fn song(&self) -> &Song {
         self.session.editor.song()
     }

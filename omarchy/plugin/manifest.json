@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "jbheren.smpltrckr",
+  "name": "smpltrckr",
+  "version": "0.1.0",
+  "author": "jbheren",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/jbheren/smpltrckr",
+  "description": "Bar widget for the smpltrckr tracker: song title in a fixed zone where it runs in a loop while playing (still when stopped), a thin level bar in the theme accent, agent activity. Title zone width: setting maxWidth (pixels, default 120). Click to open or focus the editor. Reads the state file documented in docs/etat.md. Tested with the Omarchy shell as installed on 2026-12-01.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "smpltrckr",
+    "description": "Tracker state: song, playback, agent",
+    "category": "Media",
+    "allowMultiple": false
+  }
+}
