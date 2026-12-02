@@ -163,3 +163,43 @@ Barre réelle (grim sur la zone du widget, ~20 images/s pendant 7 s de `kaze-no-
 
 - [ ] L'allure te va-t-elle (épaisseur 3 px, largeur 28 px, rail à 20 %) ?
 - [ ] Retombée : 1,2 s pour la pleine échelle, ou plus lente / plus rapide ?
+
+## Titre qui défile en lecture (02/12/2026)
+
+Brief : `BRIEF-widget-defilement.md` (« ce serait plus sympa si on avait un défilement du titre dans la zone »).
+
+### Résumé
+
+1. **En lecture**, le titre défile en continu dans une **zone fixe et réservée**, comme un afficheur d'autoradio : `titre · titre · …`, sans saut (le motif est répété autant de fois qu'il faut pour couvrir la zone, `Model.marqueeCopies`, testée sous node). Point séparateur à 35 % d'opacité, petite pause de 1,2 s au départ de la lecture, puis environ 28 px/s, décalage arrondi au pixel pour garder un texte net.
+2. **Bords : coupe nette.** J'ai d'abord écrit un fondu (masque `MultiEffect`), mais je n'ai pas pu le voir : le rendu hors écran ne dessine pas les effets shader et Quickshell plante en Vulkan sans écran. Je ne livre pas ce que je n'ai pas vu, donc coupe nette, qui rend proprement (voir la capture).
+3. **À l'arrêt**, titre immobile, en entier s'il tient, sinon coupé par « … ». La zone ne prend alors que la largeur du titre ; elle s'élargit en douceur au lancement, en même temps que la barre de niveau apparaît.
+4. **Largeur par défaut ramenée de 160 à 120 px** (réglable par `maxWidth` dans `shell.json`) : sur 160 px, un titre court répété faisait une longue bande.
+5. **Mouvement réduit** (`Style.duration` à 0) : pas de défilement, titre immobile comme à l'arrêt. Barre de niveau inchangée.
+
+### Vérifications
+
+```
+cargo fmt --check                          -> OK
+cargo clippy --all-targets -- -D warnings  -> OK
+cargo test                                 -> 79 passed (+ corpus 1)
+node omarchy/plugin/test-model.js          -> model tests OK (dont marqueeCopies)
+cargo build --release ; smpltrckr omarchy install-plugin ; omarchy plugin validate  -> rc=0, copie installée identique aux sources
+omarchy restart shell                      -> refusé : « Refusing to restart Omarchy shell while the session is locked. » (écrans en veille)
+```
+
+Rendu hors écran du vrai `BarWidget.qml` dans une copie du shell Omarchy (`QT_QPA_PLATFORM=offscreen`, `grabToImage` à 20 images/s, ×2), avec un faux fichier d'état : « Kaze no Uta » à l'arrêt, 9,5 s de lecture, puis l'arrêt.
+
+![titre qui défile en lecture](media/widget-titre-defilement.gif)
+
+Titre long, même rendu : en lecture il défile (« …nes du Port de Bre… », puis « …est (remix des aby… »), à l'arrêt « Les Sirènes du Po… ».
+
+### Reste
+
+- Le widget installé n'est pas encore chargé par le vrai shell (session verrouillée) : `omarchy restart shell` une fois déverrouillé.
+- Pas de capture de la vraie barre : écrans éteints.
+
+### Besoin de JB
+
+- [ ] Déverrouiller, puis `omarchy restart shell` (ou me le laisser faire) et lancer une lecture.
+- [ ] Coupe nette aux bords : ça te va, ou j'essaie le fondu écran allumé ?
+- [ ] 120 px et 28 px/s : ça te va ?

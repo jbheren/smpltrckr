@@ -8,7 +8,7 @@ import "Model.js" as Model
 
 // Bar widget for smpltrckr. Reads the state file the editor publishes (docs/etat.md in the
 // smpltrckr repository): ▶ with a thin level bar while playing, ■ when stopped, and the
-// song title in a bounded width that scrolls when it does not fit. A click opens or focuses
+// song title in a fixed zone where it runs in a loop while playing. A click opens or focuses
 // the editor. The file is untrusted: text goes through Model.js and is displayed as plain
 // text, and the only command this widget runs is a fixed string.
 BarWidget {
@@ -20,7 +20,7 @@ BarWidget {
 
   property var info: Model.parseState("", 0)
   // Title box width in pixels; tunable per bar with { "maxWidth": 200 } in shell.json.
-  readonly property int maxTitleWidth: Math.max(40, Number(setting("maxWidth", 160)))
+  readonly property int maxTitleWidth: Math.max(40, Number(setting("maxWidth", 120)))
 
   readonly property string statePath: Model.statePath(
     Quickshell.env("SMPLTRCKR_STATE"), Quickshell.env("XDG_RUNTIME_DIR"),
@@ -142,68 +142,91 @@ BarWidget {
         }
       }
 
-      // Bounded title box; a longer title scrolls slowly in a loop, a short one stays still.
+      // The title zone. While playing it is a fixed, reserved window where the title runs
+      // in a loop (title · title · …), like a car radio or a module player; stopped, the
+      // title stands still, cut with … when long. Reduced motion: never scrolls.
       Item {
         id: titleBox
         visible: !root.vertical && root.info.title !== ""
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(root.maxTitleWidth, titleText.implicitWidth)
-        height: titleText.implicitHeight
+        width: scrolling ? root.maxTitleWidth : Math.min(root.maxTitleWidth, stillText.implicitWidth)
+        height: stillText.implicitHeight
         clip: true
 
-        readonly property real gap: Style.space(24)
-        readonly property real distance: titleText.implicitWidth + gap
-        // With reduced motion the title is cut instead of scrolled.
-        readonly property bool scrolling: visible && titleText.implicitWidth > root.maxTitleWidth
-          && Style.duration(1000) > 0
-        onScrollingChanged: marquee.x = 0
-        onDistanceChanged: { marquee.x = 0; if (scroll.running) scroll.restart() }
+        readonly property bool scrolling: visible && root.info.playing && Style.duration(1000) > 0
+        // One loop period: the title and its separator.
+        readonly property real period: Math.max(1, copyProbe.implicitWidth)
+        // Scroll offset, 0..period; the row is snapped to whole pixels so the text stays crisp.
+        property real offset: 0
+        onScrollingChanged: offset = 0
+        onPeriodChanged: { offset = 0; if (scroll.running) scroll.restart() }
+
+        Text {
+          id: stillText
+          visible: !titleBox.scrolling
+          width: parent.width
+          textFormat: Text.PlainText
+          text: root.info.title
+          color: button.ink
+          opacity: 0.85
+          font.family: button.fontFamily
+          font.pixelSize: Style.font.body
+          renderType: Text.NativeRendering
+          elide: Text.ElideRight
+        }
 
         Row {
           id: marquee
-          spacing: titleBox.gap
-
-          Text {
-            id: titleText
-            textFormat: Text.PlainText
-            text: root.info.title
-            color: button.ink
-            opacity: 0.85
-            font.family: button.fontFamily
-            font.pixelSize: Style.font.body
-            renderType: Text.NativeRendering
-            width: titleBox.scrolling || implicitWidth <= root.maxTitleWidth ? implicitWidth : root.maxTitleWidth
-            elide: titleBox.scrolling ? Text.ElideNone : Text.ElideRight
-          }
-
-          // A second copy follows the first, so the loop has no jump.
-          Text {
-            visible: titleBox.scrolling
-            textFormat: Text.PlainText
-            text: root.info.title
-            color: button.ink
-            opacity: 0.85
-            font.family: button.fontFamily
-            font.pixelSize: Style.font.body
-            renderType: Text.NativeRendering
+          visible: titleBox.scrolling
+          // Clean cut at both edges, like a car radio display.
+          x: -Math.round(titleBox.offset)
+          Repeater {
+            model: titleBox.scrolling ? Model.marqueeCopies(titleBox.width, titleBox.period) : 0
+            delegate: TitleCopy {}
           }
         }
+
+        // Same layout as a copy, never drawn: gives the period.
+        TitleCopy { id: copyProbe; visible: false }
 
         SequentialAnimation {
           id: scroll
           running: titleBox.scrolling
-          loops: Animation.Infinite
-          PauseAnimation { duration: 2500 }
+          // A breath when playback starts, then a steady run, about 28 px a second.
+          PauseAnimation { duration: 1200 }
           NumberAnimation {
-            target: marquee
-            property: "x"
+            target: titleBox
+            property: "offset"
             from: 0
-            to: -titleBox.distance
-            // About 30 pixels a second: read, not chased.
-            duration: Math.max(1000, titleBox.distance / 30 * 1000)
+            to: titleBox.period
+            duration: Math.max(1500, titleBox.period / 28 * 1000)
+            loops: Animation.Infinite
           }
         }
       }
+    }
+  }
+
+  // One step of the marquee: the title, then a faint dot before the next one.
+  component TitleCopy: Row {
+    spacing: Style.space(12)
+    rightPadding: Style.space(12)
+    Text {
+      textFormat: Text.PlainText
+      text: root.info.title
+      color: button.ink
+      opacity: 0.85
+      font.family: button.fontFamily
+      font.pixelSize: Style.font.body
+      renderType: Text.NativeRendering
+    }
+    Text {
+      text: "·"
+      color: button.ink
+      opacity: 0.35
+      font.family: button.fontFamily
+      font.pixelSize: Style.font.body
+      renderType: Text.NativeRendering
     }
   }
 }

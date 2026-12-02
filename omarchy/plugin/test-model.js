@@ -4,7 +4,7 @@ const fs = require("fs");
 const src = fs.readFileSync(__dirname + "/Model.js", "utf8").replace(/^\.pragma.*$/m, "");
 const m = { exports: {} };
 new Function("module", src)(m);
-const { parseState, statePath, cleanText, ballistics } = m.exports;
+const { parseState, statePath, cleanText, ballistics, marqueeCopies } = m.exports;
 
 const now = 1_800_000_000;
 const ok = JSON.stringify({ version: 1, title: "Kaze", playing: true, dirty: false, position: 2, row: 9,
@@ -54,6 +54,14 @@ assert.strictEqual(v, 0, "it lands on the floor");
 assert.strictEqual(ballistics(0.8, 0.79, 1), 0.79, "the fall stops at the target");
 assert.strictEqual(ballistics(NaN, Infinity, -1), 0);
 assert(ballistics(0, 1, 10) <= 1);
+
+// Marquee: a short title is repeated until the zone is covered, a long one needs two copies.
+assert.strictEqual(marqueeCopies(120, 300), 2, "long title: itself and the copy sliding in");
+assert.strictEqual(marqueeCopies(120, 120), 2);
+assert.strictEqual(marqueeCopies(120, 50), 4, "short title: 3 copies cover the zone, a 4th slides in");
+assert.strictEqual(marqueeCopies(120, 0), 1);
+assert.strictEqual(marqueeCopies(NaN, 40), 1);
+assert.strictEqual(marqueeCopies(1e9, 1), 32, "bounded");
 
 assert.strictEqual(statePath("off", "/run/user/1000", "/tmp", "jb"), "");
 assert.strictEqual(statePath("", "/run/user/1000", "/tmp", "jb"), "/run/user/1000/smpltrckr-state.json");

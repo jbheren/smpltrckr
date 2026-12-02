@@ -37,6 +37,13 @@ function ballistics(shown, target, dt) {
   return Math.max(target, shown - FALL_PER_SECOND * dt)
 }
 
+// Copies of "title · " the marquee row needs so a zone of zoneWidth pixels never shows a
+// hole, whatever the scroll offset: enough to cover the zone, plus the one sliding in.
+function marqueeCopies(zoneWidth, period) {
+  if (!(period > 0) || !(zoneWidth > 0) || !isFinite(zoneWidth) || !isFinite(period)) return 1
+  return Math.min(32, Math.ceil(zoneWidth / period) + 1)
+}
+
 function cleanText(value, max) {
   if (typeof value !== "string") return ""
   var text = value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").trim()
@@ -80,4 +87,4 @@ function statePath(override, runtimeDir, tmpDir, user) {
   return (tmpDir || "/tmp") + "/smpltrckr-" + (user || "user") + "-state.json"
 }
 
-if (typeof module !== "undefined") module.exports = { parseState: parseState, statePath: statePath, cleanText: cleanText, ballistics: ballistics }
+if (typeof module !== "undefined") module.exports = { parseState: parseState, statePath: statePath, cleanText: cleanText, ballistics: ballistics, marqueeCopies: marqueeCopies }
