@@ -7,7 +7,7 @@
   "smpltrckr.open": {
     "icon": "󰎈",
     "label": "Open the tracker",
-    "action": "omarchy-launch-or-focus-tui smpltrckr edit",
+    "action": "omarchy-launch-or-focus-tui --app-id=smpltrckr smpltrckr edit",
     "when": "command -v smpltrckr"
   },
   "smpltrckr.float": {

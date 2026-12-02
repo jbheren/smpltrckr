@@ -43,7 +43,7 @@ Les sommes sha256 du PKGBUILD sont celles des `.sha256` de la release v0.1.0 (x8
 
 ## Étape 4 : widget (prototype)
 
-Fichiers : `omarchy/plugin/{manifest.json,BarWidget.qml,Model.js,i18n/*.json,test-model.js}`. Il lit le fichier d'état une fois par seconde, affiche ▶ ou ■ et le titre, une infobulle (titre, lecture, agents), s'éclaire quand l'agent agit, se cache quand le fichier manque ou a plus de 6 s. Le clic lance la commande fixe `omarchy-launch-or-focus-tui smpltrckr edit`. Risques du § 7 du plan : texte brut (`Text.PlainText` dans `BarIconButton`, titre nettoyé et borné par `Model.js`), aucune commande construite avec le fichier (test de titre piégé dans `test-model.js`).
+Fichiers : `omarchy/plugin/{manifest.json,BarWidget.qml,Model.js,i18n/*.json,test-model.js}`. Il lit le fichier d'état une fois par seconde, affiche ▶ ou ■ et le titre, une infobulle (titre, lecture, agents), s'éclaire quand l'agent agit, se cache quand le fichier manque ou a plus de 6 s. Le clic lance la commande fixe `omarchy-launch-or-focus-tui --app-id=smpltrckr smpltrckr edit`. Risques du § 7 du plan : texte brut (`Text.PlainText` dans `BarIconButton`, titre nettoyé et borné par `Model.js`), aucune commande construite avec le fichier (test de titre piégé dans `test-model.js`).
 
 ```
 node omarchy/plugin/test-model.js          -> model tests OK

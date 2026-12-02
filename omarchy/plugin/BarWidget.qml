@@ -70,7 +70,7 @@ BarWidget {
     onPressed: function(b) {
       if (!root.bar) return
       // Fixed command, nothing from the state file in it.
-      root.bar.run("omarchy-launch-or-focus-tui smpltrckr edit")
+      root.bar.run("omarchy-launch-or-focus-tui --app-id=smpltrckr smpltrckr edit")
     }
   }
 }
