@@ -1,6 +1,6 @@
 # Avancement : intégration Omarchy (branche `omarchy`, 01/12/2026)
 
-Brief : `BRIEF-omarchy-etapes.md`, plan : `PLAN-omarchy.md`. Rien n'est publié : aucun push, aucun paquet AUR, aucune pull request. Rien n'a été écrit dans `~/.config` (tout a été essayé dans des dossiers temporaires).
+Brief : `docs/briefs/BRIEF-omarchy-etapes.md`, plan : `PLAN-omarchy.md`. Rien n'est publié : aucun push, aucun paquet AUR, aucune pull request. Rien n'a été écrit dans `~/.config` (tout a été essayé dans des dossiers temporaires).
 
 ## Résumé
 
@@ -73,7 +73,7 @@ Le fichier d'état réel d'une session (pty) passé dans `Model.parseState` : `v
 
 ## Titre et VU-mètre (02/12/2026)
 
-Brief : `BRIEF-widget-titre-vumetre.md`.
+Brief : `docs/briefs/BRIEF-widget-titre-vumetre.md`.
 
 ### Résumé
 
@@ -126,7 +126,7 @@ Rendu hors écran (×2 ; de haut en bas : arrêt, lecture, titre long en lecture
 
 ## VU-mètre, une barre (02/12/2026)
 
-Brief : `BRIEF-widget-vumetre-2.md` (choix 2 de JB : une seule barre fine, retombée douce).
+Brief : `docs/briefs/BRIEF-widget-vumetre-2.md` (choix 2 de JB : une seule barre fine, retombée douce).
 
 ### Résumé
 
@@ -166,7 +166,7 @@ Barre réelle (grim sur la zone du widget, ~20 images/s pendant 7 s de `kaze-no-
 
 ## Titre qui défile en lecture (02/12/2026)
 
-Brief : `BRIEF-widget-defilement.md` (« ce serait plus sympa si on avait un défilement du titre dans la zone »).
+Brief : `docs/briefs/BRIEF-widget-defilement.md` (« ce serait plus sympa si on avait un défilement du titre dans la zone »).
 
 ### Résumé
 
