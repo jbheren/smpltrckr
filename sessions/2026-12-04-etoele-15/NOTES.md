@@ -57,3 +57,30 @@ JB, after listening: « les arpèges fais-les graves, et plus appuyés, comme Ma
 - Unchanged: drums, lead, harmony, structure, tempo, `B01` loop.
 - Duration unchanged: 41.1 s full, 34.3 s loop (openmpt123 agrees). Mix peak 0.73.
 - Size: **19,458 bytes** (8.3 KB gzipped), +32 bytes for the longer arp cycle.
+
+## v3 — background loop
+
+JB: « OK peut-être une mélodie plus discrète, et un ensemble qui puisse tourner en boucle, ça
+reste une musique de fond pour la page des 15 ans. » `etoele-15-v3.mod` (with its journal and
+`etoele-15-v3.wav`) starts from v2: the low, heavy arps and the low bass stay as they are.
+
+- Discreet lead: triangle instead of pulse, volume 42 → 24, gentler vibrato (446 → 434),
+  hook B an octave down (no more B4–B5 peaks). Measured over the loop, the lead drops from
+  1.08× to 0.35× the level of the arps.
+- One loop, no one-off intro: the old intro becomes a bed (bass, arps, drums, no lead) that
+  opens the loop and lets the page breathe. The bridge ends with `B00`, back to it; its
+  Dsus4 resolves onto the bed's Em. A `C00` on the lead at row 00 of the bed silences the
+  bridge's last (looping) note on every lap after the first.
+- Tempo 140 → 112 BPM: calmer for a background, closer to the trip-hop weight of the arps.
+- Fewer events: the snare rolls of the hooks are gone; only the bridge roll stays, softer
+  (C30 → C20), as the stitch of the loop.
+
+| Pos | Pattern | Part |
+|-----|---------|------|
+| 00 | 00 | bed: drums, bass, arps, no lead |
+| 01 | 01 | hook A |
+| 02 | 02 | hook B, an octave down |
+| 03 | 03 | bridge (Am – C – D – Dsus4), roll, `B00` |
+
+- The whole song is the loop: **34.3 s** per lap (openmpt123 agrees). Mix peak 0.71.
+- Size: **18,434 bytes** (8.3 KB gzipped), one pattern less than v2.
