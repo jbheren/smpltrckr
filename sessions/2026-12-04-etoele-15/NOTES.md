@@ -84,3 +84,16 @@ reste une musique de fond pour la page des 15 ans. » `etoele-15-v3.mod` (with i
 
 - The whole song is the loop: **34.3 s** per lap (openmpt123 agrees). Mix peak 0.71.
 - Size: **18,434 bytes** (8.3 KB gzipped), one pattern less than v2.
+
+## v4 — arps pulled back
+
+JB on v3: « oui c'est super mais du coup les arpèges prennent un peu trop de place. »
+`etoele-15-v4.mod` (with its journal and `etoele-15-v4.wav`) is v3 with one change.
+
+- Arp sample volume 60 → 40 (−3.5 dB). Their character stays: low saw, every beat.
+  The .mod differs from v3 by that single byte.
+- Balance over the loop (voice levels): arps/bass 0.86 → 0.57, lead/arp 0.35 → 0.53. The bass
+  is the floor again, the arps sit between it and the lead, and the lead is still the
+  quietest voice: discreet, but no longer buried.
+- Everything else as in v3: 112 BPM, one 34.3 s loop, same structure and lead.
+- Mix peak 0.61 (0.71 in v3). Size: **18,434 bytes** (8.3 KB gzipped).
