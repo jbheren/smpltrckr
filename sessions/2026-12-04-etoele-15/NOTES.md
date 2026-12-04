@@ -39,3 +39,20 @@ The hook climbs and lands, like the little figure in the logo reaching for the s
   bridge, now played by nothing but the arps.
 - Pitch slides (1xx/2xx) on the bass for the transitions, a portamento intro on the lead.
 - A real ending variant (for when the party mode closes), even if the page just stops it.
+
+## v2 — low, heavy arps
+
+JB, after listening: « les arpèges fais-les graves, et plus appuyés, comme Massive Attack. »
+`etoele-15-v2.mod` (with its journal and `etoele-15-v2.wav`); v1 is kept as it was.
+
+- Arps (voice 3): saw instead of square, 64-byte cycle, chords rooted in octave 3 (E3, C3,
+  G3, D3; A3 in the bridge) instead of octave 4: about an octave lower (average pitch of the
+  voice ~335 Hz → ~197 Hz). Sample volume 26 → 60, retriggered on every beat instead of
+  every half bar. A saw at the same volume carries less energy than a square, hence the big
+  volume jump.
+- Knock-on change, bass (voice 2): the arps now sit where the bass jumped to on its high
+  octave, so the bass stays on its low root (E2, C2, G2, D2, A2) and no longer bounces;
+  volume 44 → 40 to leave room. The arps carry the movement, the bass the floor.
+- Unchanged: drums, lead, harmony, structure, tempo, `B01` loop.
+- Duration unchanged: 41.1 s full, 34.3 s loop (openmpt123 agrees). Mix peak 0.73.
+- Size: **19,458 bytes** (8.3 KB gzipped), +32 bytes for the longer arp cycle.
