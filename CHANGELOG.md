@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Story file.** Saving a song also writes `song.mod.story.jsonl`: every change with its notes, its
+  author (agent or keyboard) and its time, enough to replay how the song was made. Sessions on the
+  same file follow one another. Format: [docs/story.md](docs/story.md).
+- **Safety copy.** The editor copies unsaved work every 30 seconds (`song.autosave.mod` next to the
+  song, or the state folder for an untitled one) and offers it back after a crash. The song file
+  itself is only written when you save.
+
 ## 0.2.0 — 2026-12-02
 
 smpltrckr stays a plain Linux program; everything Omarchy-specific is optional and only runs when you

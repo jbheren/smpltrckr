@@ -127,6 +127,14 @@ status.write_error:
   ja: "%{path} に書き込めません: %{error}"
 
 # --- Journal (keyboard side) -----------------------------------------------------------------
+status.recovered:
+  en: "unsaved work recovered: Ctrl+S to keep it, Ctrl+O to go back to a saved file"
+  fr: "travail non enregistré récupéré : Ctrl+S pour le garder, Ctrl+O pour revenir à un fichier enregistré"
+  ja: "保存されていない作業を復元しました。Ctrl+S で保存、Ctrl+O で保存済みファイルを開く"
+status.autosave_error:
+  en: "no safety copy: %{error}"
+  fr: "pas de copie de secours : %{error}"
+  ja: "自動保存できません: %{error}"
 journal.opened:
   en: "opened %{path}"
   fr: "ouverture de %{path}"

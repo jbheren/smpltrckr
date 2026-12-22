@@ -161,7 +161,7 @@ fn bytes_from_text<const N: usize>(text: &str) -> [u8; N] {
 }
 
 /// Readable text from a name field: cut at the first zero, bytes read as Latin-1.
-fn text_from_bytes(bytes: &[u8]) -> String {
+pub(crate) fn text_from_bytes(bytes: &[u8]) -> String {
     bytes
         .iter()
         .take_while(|&&b| b != 0)

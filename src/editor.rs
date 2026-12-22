@@ -10,12 +10,15 @@ use std::time::SystemTime;
 
 use anyhow::ensure;
 use rust_i18n::t;
+use serde::{Deserialize, Serialize};
 
 use crate::replayer::Mixer;
 use crate::song::{Pattern, Sample, Song};
+use crate::story::{Kind, Step, Story};
 
 /// Who asked for the change.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Origin {
     Keyboard,
     Agent,
@@ -85,6 +88,8 @@ pub struct Editor {
     undo: Vec<Edit>,
     redo: Vec<Edit>,
     journal: Vec<JournalEntry>,
+    /// The same changes with their content, to tell the session again.
+    story: Story,
     /// Session mix (not saved in the `.mod`).
     pub mixer: Mixer,
 }
@@ -94,11 +99,13 @@ const UNDO_DEPTH: usize = 500;
 impl Editor {
     pub fn new(song: Song) -> Self {
         let mixer = Mixer::new(song.channels);
+        let story = Story::new(&song);
         Self {
             song,
             undo: Vec::new(),
             redo: Vec::new(),
             journal: Vec::new(),
+            story,
             mixer,
         }
     }
@@ -117,7 +124,7 @@ impl Editor {
             return;
         }
         let description = description.into();
-        let inverse = self.apply_all(changes);
+        let inverse = self.apply_all(origin, Kind::Edit, &description, changes);
         self.log(origin, t!("journal.edit", what = description).into_owned());
         self.undo.push(Edit {
             description,
@@ -132,7 +139,7 @@ impl Editor {
     /// Undoes the last change and returns its description.
     pub fn undo(&mut self, origin: Origin) -> Option<String> {
         let edit = self.undo.pop()?;
-        let inverse = self.apply_all(edit.changes);
+        let inverse = self.apply_all(origin, Kind::Undo, &edit.description, edit.changes);
         self.log(
             origin,
             t!("journal.undo", what = edit.description).into_owned(),
@@ -148,7 +155,7 @@ impl Editor {
     /// Redoes the last undone change and returns its description.
     pub fn redo(&mut self, origin: Origin) -> Option<String> {
         let edit = self.redo.pop()?;
-        let inverse = self.apply_all(edit.changes);
+        let inverse = self.apply_all(origin, Kind::Redo, &edit.description, edit.changes);
         self.log(
             origin,
             t!("journal.redo", what = edit.description).into_owned(),
@@ -164,6 +171,7 @@ impl Editor {
     /// Replaces the whole song (new song, file opened): the history starts over.
     pub fn replace_song(&mut self, origin: Origin, song: Song, description: impl Into<String>) {
         self.mixer = Mixer::new(song.channels);
+        self.story = Story::new(&song);
         self.song = song;
         self.undo.clear();
         self.redo.clear();
@@ -178,12 +186,32 @@ impl Editor {
         });
     }
 
-    /// Applies the replacements in order and returns their inverses, in reverse order.
-    fn apply_all(&mut self, changes: Vec<Change>) -> Vec<Change> {
-        let mut inverse: Vec<Change> = changes
-            .into_iter()
-            .map(|c| c.apply(&mut self.song))
-            .collect();
+    /// Number of changes since the song was opened, undo and redo included.
+    pub fn change_count(&self) -> usize {
+        self.story.step_count()
+    }
+
+    /// Writes the story next to the song (see `Story::save`).
+    pub fn save_story(&mut self, song: &Path, continues: bool) -> std::io::Result<()> {
+        self.story.save(song, continues)
+    }
+
+    /// Applies the replacements in order, adds them to the story and returns their inverses, in
+    /// reverse order.
+    fn apply_all(
+        &mut self,
+        origin: Origin,
+        kind: Kind,
+        what: &str,
+        changes: Vec<Change>,
+    ) -> Vec<Change> {
+        let mut step = Step::new(origin, kind, what);
+        let mut inverse = Vec::with_capacity(changes.len());
+        for change in changes {
+            step.record(&self.song, &change);
+            inverse.push(change.apply(&mut self.song));
+        }
+        self.story.push(step);
         inverse.reverse();
         inverse
     }

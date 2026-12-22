@@ -4,6 +4,7 @@
 rust_i18n::i18n!("locales", fallback = "en");
 
 pub mod audio;
+pub mod autosave;
 pub mod editor;
 pub mod format;
 pub mod lang;
@@ -19,6 +20,7 @@ pub mod samples;
 pub mod session;
 pub mod song;
 pub mod state;
+pub mod story;
 pub mod tone;
 pub mod tui;
 pub mod wav;

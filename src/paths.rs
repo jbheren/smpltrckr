@@ -42,6 +42,18 @@ pub fn state_path() -> Option<PathBuf> {
     )
 }
 
+/// Folder for safety copies of untitled songs: `$XDG_STATE_HOME/smpltrckr`, else the local
+/// data folder.
+pub fn recovery_dir() -> PathBuf {
+    match directories::BaseDirs::new() {
+        Some(d) => d
+            .state_dir()
+            .unwrap_or_else(|| d.data_local_dir())
+            .join("smpltrckr"),
+        None => temp_file("-recovery"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

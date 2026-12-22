@@ -15,6 +15,7 @@ use std::time::Duration;
 use ratatui::crossterm::event::{self, Event};
 use rust_i18n::t;
 
+use crate::autosave::{self, Autosave};
 use crate::format::protracker;
 use crate::session::Job;
 use crate::song::Song;
@@ -26,8 +27,17 @@ pub fn run(
     layout: Option<String>,
     theme: Option<String>,
 ) -> anyhow::Result<()> {
-    let song = match &file {
-        Some(path) if path.exists() => protracker::read(&std::fs::read(path)?)?,
+    // Unsaved work left by a crash comes back as unsaved work: the user's file is not touched.
+    let folder = crate::paths::recovery_dir();
+    let recovered = autosave::recover(file.as_deref(), &folder);
+    let mut safety = Autosave::new(&folder);
+    let was_recovered = recovered.is_some();
+    let song = match (recovered, &file) {
+        (Some((song, copy)), _) => {
+            safety.adopt(copy);
+            song
+        }
+        (None, Some(path)) if path.exists() => protracker::read(&std::fs::read(path)?)?,
         _ => Song::new(""),
     };
     let (audio, warning) = match Audio::start(&song) {
@@ -38,6 +48,8 @@ pub fn run(
         ),
     };
     let mut app = App::new(song, file, audio);
+    app.autosave = Some(safety);
+    app.session.dirty = was_recovered;
     app.layout = match layout {
         Some(name) => keys::Layout::by_name(&name).ok_or_else(|| {
             anyhow::anyhow!(t!("status.unknown_layout", layout = format!("{name:?}")))
@@ -75,6 +87,10 @@ pub fn run(
         }
     };
 
+    if was_recovered {
+        app.status = t!("status.recovered").into_owned();
+    }
+
     let mut publisher = crate::state::Publisher::new();
     app.splash = Some(std::time::Instant::now());
     let mut terminal = ratatui::init();
@@ -97,6 +113,12 @@ pub fn run(
         Ok(())
     })();
     ratatui::restore();
+    // A normal quit: saved, or given up on purpose. After an error the copy stays.
+    if result.is_ok()
+        && let Some(safety) = app.autosave.as_mut()
+    {
+        safety.discard();
+    }
     drop(live);
     drop(publisher);
     result

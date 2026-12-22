@@ -321,7 +321,7 @@ impl Tracker {
     }
 
     #[tool(
-        description = "Saves the song as a .mod, with the change journal next to it (.journal.txt)."
+        description = "Saves the song as a .mod, with the change journal (.journal.txt) and the replayable story (.story.jsonl) next to it."
     )]
     async fn song_save(&self, Parameters(p): Parameters<SavePath>) -> ToolResult {
         self.with(move |s| {
@@ -330,18 +330,13 @@ impl Tracker {
                 .map(PathBuf::from)
                 .or_else(|| s.path.clone())
                 .ok_or("no path: give one with path")?;
-            std::fs::write(&path, protracker::write(s.editor.song()))
-                .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
-            s.editor
-                .log(Origin::Agent, format!("saved to {}", path.display()));
-            let journal = journal_path(&path);
-            std::fs::write(&journal, journal_text(&s.editor))
-                .map_err(|e| format!("cannot write the journal: {e}"))?;
-            (s.path, s.dirty) = (Some(path.clone()), false);
+            s.save(Origin::Agent, &path, format!("saved to {}", path.display()))
+                .map_err(|e| format!("cannot save {}: {e}", path.display()))?;
             Ok(format!(
-                "saved: {} (journal: {})",
+                "saved: {} (journal: {}, story: {})",
                 path.display(),
-                journal.display()
+                journal_path(&path).display(),
+                crate::story::story_path(&path).display()
             ))
         })
         .await?

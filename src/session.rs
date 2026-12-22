@@ -2,9 +2,10 @@
 //! keyboard interface owns it; the agent reaches it through jobs run on the interface loop,
 //! so there is only ever one hand on the helm.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use crate::editor::Editor;
+use crate::editor::{Editor, Origin, journal_path, journal_text};
+use crate::format::protracker;
 use crate::song::Song;
 
 pub struct Session {
@@ -36,6 +37,17 @@ impl Session {
             dirty: false,
             cursor: None,
         }
+    }
+
+    /// Saves the song, with its journal and its story next to it. `entry` is the journal line.
+    pub fn save(&mut self, origin: Origin, path: &Path, entry: String) -> std::io::Result<()> {
+        std::fs::write(path, protracker::write(self.editor.song()))?;
+        self.editor.log(origin, entry);
+        std::fs::write(journal_path(path), journal_text(&self.editor))?;
+        let continues = self.path.as_deref() == Some(path);
+        self.editor.save_story(path, continues)?;
+        (self.path, self.dirty) = (Some(path.to_path_buf()), false);
+        Ok(())
     }
 }
 

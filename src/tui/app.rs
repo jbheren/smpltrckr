@@ -15,7 +15,8 @@ use super::dialog::{Answer, Browser, Choice, Dialog, Outcome, Prompt, Purpose};
 use super::keys::{self, Action, Focus, Layout};
 use super::particles::Particles;
 use super::theme::{Theme, ThemeSource};
-use crate::editor::{Change, Origin, journal_path, journal_text};
+use crate::autosave::Autosave;
+use crate::editor::{Change, Origin};
 use crate::format::protracker;
 use crate::monitor::Monitor;
 use crate::replayer::{Mixer, Replayer};
@@ -148,6 +149,8 @@ pub struct App {
     /// Number of agents connected to this editor (live sessions), if it listens for them.
     pub agents: Option<Arc<std::sync::atomic::AtomicUsize>>,
     pub tempo: (u32, u32),
+    /// Safety copies of unsaved work (off in tests).
+    pub autosave: Option<Autosave>,
 }
 
 impl App {
@@ -180,6 +183,7 @@ impl App {
             theme_source: None,
             theme_checked: Instant::now(),
             tempo: (6, 125),
+            autosave: None,
         }
     }
 
@@ -265,12 +269,28 @@ impl App {
         self.particles_moved = Instant::now();
         self.particles
             .update(&self.audio.monitor, super::view::VOICE_SCOPE_GAIN, dt);
+        self.keep_copy();
         // Follow the Omarchy theme when the user switches it.
         if self.theme_checked.elapsed() >= Duration::from_secs(1) {
             self.theme_checked = Instant::now();
             if let Some(theme) = self.theme_source.as_mut().and_then(ThemeSource::changed) {
                 self.theme = theme;
             }
+        }
+    }
+
+    /// Copies unsaved work from time to time, and drops the copy once there is nothing to lose.
+    fn keep_copy(&mut self) {
+        let Some(autosave) = &mut self.autosave else {
+            return;
+        };
+        if !self.session.dirty {
+            return autosave.discard();
+        }
+        let editor = &self.session.editor;
+        let path = self.session.path.as_deref();
+        if let Err(e) = autosave.update(editor.song(), path, editor.change_count()) {
+            self.status = t!("status.autosave_error", error = e).into_owned();
         }
     }
 
@@ -1012,17 +1032,9 @@ impl App {
     }
 
     fn save(&mut self, path: &Path) {
-        let result = std::fs::write(path, protracker::write(self.song())).and_then(|_| {
-            self.session.editor.log(
-                Origin::Keyboard,
-                t!("journal.saved", path = path.display()).into_owned(),
-            );
-            std::fs::write(journal_path(path), journal_text(&self.session.editor))
-        });
-        match result {
+        let entry = t!("journal.saved", path = path.display()).into_owned();
+        match self.session.save(Origin::Keyboard, path, entry) {
             Ok(()) => {
-                self.session.path = Some(path.to_path_buf());
-                self.session.dirty = false;
                 self.status = t!("status.saved", path = path.display()).into_owned();
             }
             Err(e) => {
@@ -1036,6 +1048,8 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::editor::journal_path;
+    use crate::story::story_path;
 
     fn app() -> App {
         let song = Song::new("test");
@@ -1294,6 +1308,7 @@ mod tests {
         assert_eq!(cell_text(&b, 0, 0), "C-2 01 ...");
         assert!(journal_path(&path).exists());
         std::fs::remove_file(journal_path(&path)).unwrap();
+        std::fs::remove_file(story_path(&path)).unwrap();
         std::fs::remove_file(&path).unwrap();
     }
 }

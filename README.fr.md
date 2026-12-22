@@ -456,6 +456,10 @@ Lance les tests avec `cargo test`. Le test du corpus a besoin des modules :
 
 ## Morceaux d'exemple
 
+Enregistrer un morceau écrit à côté son journal et son [récit](docs/story.md) : chaque note, qui l'a
+écrite et quand. Le travail non enregistré est copié à part toutes les 30 secondes et proposé après un
+plantage.
+
 Le dossier [`sessions/`](sessions) garde des morceaux faits avec smpltrckr, avec leur journal :
 
 | Morceau | Comment il a été fait |

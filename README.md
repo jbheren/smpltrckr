@@ -451,6 +451,9 @@ Run the tests with `cargo test`. The corpus test needs the modules:
 
 ## Example songs
 
+Saving a song writes its change journal and its [story](docs/story.md) next to it: every note, who wrote
+it and when. Unsaved work is copied aside every 30 seconds and offered back after a crash.
+
 The [`sessions/`](sessions) folder keeps songs made with smpltrckr, with their change journals:
 
 | Song | How it was made |
