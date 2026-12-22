@@ -61,20 +61,33 @@ Ce qui le distingue :
 
 ## Installation
 
-### Binaire prêt à l'emploi (Linux x86_64 et ARM64)
+### Binaire prêt à l'emploi (Linux et macOS)
 
 Récupère l'archive de ta machine dans la [dernière release](https://github.com/jbheren/smpltrckr/releases/latest) :
 
 ```sh
 arch=$(uname -m)        # x86_64 ou aarch64
-curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.2.0/smpltrckr-v0.2.0-$arch-linux.tar.gz
-tar xzf smpltrckr-v0.2.0-$arch-linux.tar.gz
-install -m 755 smpltrckr-v0.2.0-$arch-linux/smpltrckr ~/.local/bin/
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.3.0/smpltrckr-v0.3.0-$arch-linux.tar.gz
+tar xzf smpltrckr-v0.3.0-$arch-linux.tar.gz
+install -m 755 smpltrckr-v0.3.0-$arch-linux/smpltrckr ~/.local/bin/
 smpltrckr edit
 ```
 
 Il a besoin de `libasound.so.2` (ALSA), présent sur pratiquement tous les Linux, y compris avec
 PipeWire ou PulseAudio.
+
+Sur un Mac (Apple Silicon ou Intel) :
+
+```sh
+arch=$(uname -m)        # arm64 ou x86_64
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.3.0/smpltrckr-v0.3.0-$arch-macos.tar.gz
+tar xzf smpltrckr-v0.3.0-$arch-macos.tar.gz
+sudo mkdir -p /usr/local/bin && sudo install -m 755 smpltrckr-v0.3.0-$arch-macos/smpltrckr /usr/local/bin/
+smpltrckr edit
+```
+
+Le programme Mac n'est pas notarié par Apple : récupéré avec `curl`, il se lance tel quel ; téléchargé
+par un navigateur, il reste bloqué jusqu'à un `xattr -d com.apple.quarantine`.
 
 ### Depuis les sources
 
@@ -124,7 +137,6 @@ omarchy-tui-install smpltrckr "smpltrckr edit" tile smpltrckr
   jamais un canal de commandes) : voir [docs/etat.md](docs/etat.md). `SMPLTRCKR_STATE=off` le désactive.
 
 
-> **macOS** devrait fonctionner (le son passe par CoreAudio), mais n'a pas encore été testé.
 > Windows n'est pas pris en charge pour l'instant.
 
 ---
@@ -479,7 +491,7 @@ smpltrckr play sessions/2026-10-03-kaze-no-uta/kaze-no-uta.mod
 Ce qui fonctionne aujourd'hui : lecture et écriture des `.mod`, replayer, éditeur au clavier, agent
 seul et en direct, thèmes, trois langues. La suite :
 
-- des essais sur macOS ; Windows plus tard ;
+- Windows ;
 - un petit éditeur de samples.
 
 Le plan complet, les décisions et les résultats sont dans [`PLAN.md`](PLAN.md).

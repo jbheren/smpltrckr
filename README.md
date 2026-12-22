@@ -61,20 +61,33 @@ What makes it different:
 
 ## Installation
 
-### Prebuilt binary (Linux x86_64 and ARM64)
+### Prebuilt binary (Linux and macOS)
 
 Grab the archive for your machine from the [latest release](https://github.com/jbheren/smpltrckr/releases/latest):
 
 ```sh
 arch=$(uname -m)        # x86_64 or aarch64
-curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.2.0/smpltrckr-v0.2.0-$arch-linux.tar.gz
-tar xzf smpltrckr-v0.2.0-$arch-linux.tar.gz
-install -m 755 smpltrckr-v0.2.0-$arch-linux/smpltrckr ~/.local/bin/
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.3.0/smpltrckr-v0.3.0-$arch-linux.tar.gz
+tar xzf smpltrckr-v0.3.0-$arch-linux.tar.gz
+install -m 755 smpltrckr-v0.3.0-$arch-linux/smpltrckr ~/.local/bin/
 smpltrckr edit
 ```
 
 It needs `libasound.so.2` (ALSA), present on virtually every Linux system, PipeWire and
 PulseAudio setups included.
+
+On a Mac (Apple Silicon or Intel):
+
+```sh
+arch=$(uname -m)        # arm64 or x86_64
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.3.0/smpltrckr-v0.3.0-$arch-macos.tar.gz
+tar xzf smpltrckr-v0.3.0-$arch-macos.tar.gz
+sudo mkdir -p /usr/local/bin && sudo install -m 755 smpltrckr-v0.3.0-$arch-macos/smpltrckr /usr/local/bin/
+smpltrckr edit
+```
+
+The Mac binary is not notarized by Apple: fetched with `curl` it runs as is, but a browser download is
+blocked until you run `xattr -d com.apple.quarantine` on it.
 
 ### From source
 
@@ -124,7 +137,6 @@ omarchy-tui-install smpltrckr "smpltrckr edit" tile smpltrckr
   channel): see [docs/etat.md](docs/etat.md). Set `SMPLTRCKR_STATE=off` to turn it off.
 
 
-> **macOS** should work (sound goes through CoreAudio) but has not been tested yet.
 > Windows is not supported for now.
 
 ---
@@ -473,7 +485,7 @@ smpltrckr play sessions/2026-10-03-kaze-no-uta/kaze-no-uta.mod
 Working today: `.mod` reading and writing, replayer, keyboard editor, solo and live agent, themes,
 three languages. Next:
 
-- macOS testing; Windows later;
+- Windows;
 - a small sample editor.
 
 The full plan, decisions and results are in [`PLAN.md`](PLAN.md) (in French).

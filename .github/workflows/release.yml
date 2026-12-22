@@ -1,10 +1,12 @@
-# Builds the Linux binaries and publishes a GitHub release when a `v*` tag is pushed.
-# Built on Ubuntu 22.04 so the binaries run on any distribution with glibc 2.35 or newer.
+# Builds the Linux and macOS binaries and publishes a GitHub release when a `v*` tag is pushed.
+# Linux: built on Ubuntu 22.04 so the binaries run on any distribution with glibc 2.35 or newer.
+# Run by hand (Actions tab), it only builds the archives, to try them before a tag.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,32 +16,41 @@ jobs:
     strategy:
       matrix:
         include:
-          - runner: ubuntu-22.04
-            arch: x86_64
-          - runner: ubuntu-22.04-arm
-            arch: aarch64
+          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu, name: x86_64-linux }
+          - { runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, name: aarch64-linux }
+          - { runner: macos-latest, target: aarch64-apple-darwin, name: arm64-macos }
+          - { runner: macos-latest, target: x86_64-apple-darwin, name: x86_64-macos }
     runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@v4
       - name: ALSA headers
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - run: cargo test --release
-      - run: cargo build --release --locked
+      - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Package
         run: |
-          name=smpltrckr-${GITHUB_REF_NAME}-${{ matrix.arch }}-linux
+          name=smpltrckr-${GITHUB_REF_NAME//\//-}-${{ matrix.name }}
+          bin=target/${{ matrix.target }}/release/smpltrckr
           mkdir "$name"
-          strip target/release/smpltrckr
-          cp target/release/smpltrckr README.md README.fr.md LICENSE "$name"/
+          strip "$bin"
+          # Apple Silicon only runs signed code: stripping breaks the linker's signature.
+          if [ "$RUNNER_OS" = macOS ]; then codesign --force --sign - "$bin"; fi
+          cp "$bin" README.md README.fr.md LICENSE "$name"/
           tar czf "$name.tar.gz" "$name"
-          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.arch }}
+          name: ${{ matrix.name }}
           path: smpltrckr-*.tar.gz*
 
   publish:
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     steps:

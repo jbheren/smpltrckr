@@ -13,8 +13,7 @@ and what each phase delivered. `README.md` describes the program as users see it
   Commits stay local until JB asks for a push.
 - Next, in no fixed order and only when JB asks:
   - **AUR** `smpltrckr-bin` and an entry in Omarchy's Install menu: prepared, published by JB only.
-  - **macOS** (untested; Option key, Mac AZERTY) and **Windows** (local HTTP transport with a token
-    instead of the Unix socket).
+  - **Windows** (local HTTP transport with a token instead of the Unix socket).
   - Workflows: `actions/checkout` to v5 (Node 20 deprecated), pin the CI Ubuntu version.
 
 ## Rules from JB (do not break)
@@ -102,8 +101,8 @@ Key mechanisms:
 ## Release
 
 Push a `vX.Y.Z` tag (after JB agrees and after bumping `version` in `Cargo.toml`):
-`.github/workflows/release.yml` builds on Ubuntu 22.04 (x86_64 and ARM64), tests, packages
-`smpltrckr-vX.Y.Z-<arch>-linux.tar.gz` with its sha256, and creates the GitHub release. Update the
+`.github/workflows/release.yml` builds on Ubuntu 22.04 and macOS (x86_64 and ARM64), tests, packages
+`smpltrckr-vX.Y.Z-<arch>-<system>.tar.gz` with its sha256, and creates the GitHub release. Update the
 download links in both READMEs, which name the version.
 
 ## Licenses

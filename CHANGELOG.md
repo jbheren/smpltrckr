@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-22
 
+smpltrckr remembers who wrote each note, plays its songs in a web page, and comes to the Mac.
+
+- **macOS binaries.** Apple Silicon and Intel archives join the Linux ones. Tested on an M4 Pro.
 - **Story file.** Saving a song also writes `song.mod.story.jsonl`: every change with its notes, its
   author (agent or keyboard) and its time, enough to replay how the song was made. Sessions on the
   same file follow one another. Format: [docs/story.md](docs/story.md).

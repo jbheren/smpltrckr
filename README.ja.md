@@ -61,19 +61,32 @@ smpltrckr は Amiga の **ProTracker** の精神を受け継ぎ、ターミナ�
 
 ## インストール
 
-### ビルド済みバイナリ（Linux x86_64 と ARM64）
+### ビルド済みバイナリ（Linux / macOS）
 
 [最新リリース](https://github.com/jbheren/smpltrckr/releases/latest) からお使いのマシン用のアーカイブを入手します：
 
 ```sh
 arch=$(uname -m)        # x86_64 または aarch64
-curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.2.0/smpltrckr-v0.2.0-$arch-linux.tar.gz
-tar xzf smpltrckr-v0.2.0-$arch-linux.tar.gz
-install -m 755 smpltrckr-v0.2.0-$arch-linux/smpltrckr ~/.local/bin/
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.3.0/smpltrckr-v0.3.0-$arch-linux.tar.gz
+tar xzf smpltrckr-v0.3.0-$arch-linux.tar.gz
+install -m 755 smpltrckr-v0.3.0-$arch-linux/smpltrckr ~/.local/bin/
 smpltrckr edit
 ```
 
 `libasound.so.2`（ALSA）が必要です。PipeWire や PulseAudio の環境も含め、ほぼすべての Linux に入っています。
+
+Mac（Apple Silicon / Intel）の場合：
+
+```sh
+arch=$(uname -m)        # arm64 または x86_64
+curl -LO https://github.com/jbheren/smpltrckr/releases/download/v0.3.0/smpltrckr-v0.3.0-$arch-macos.tar.gz
+tar xzf smpltrckr-v0.3.0-$arch-macos.tar.gz
+sudo mkdir -p /usr/local/bin && sudo install -m 755 smpltrckr-v0.3.0-$arch-macos/smpltrckr /usr/local/bin/
+smpltrckr edit
+```
+
+Mac 版は Apple の公証を受けていません。`curl` で取得すればそのまま動きますが、ブラウザで
+ダウンロードした場合は `xattr -d com.apple.quarantine` が必要です。
 
 ### ソースから
 
@@ -123,7 +136,6 @@ omarchy-tui-install smpltrckr "smpltrckr edit" tile smpltrckr
   なりません）：[docs/etat.md](docs/etat.md) を参照。`SMPLTRCKR_STATE=off` で無効にできます。
 
 
-> **macOS** でも動くはずです（音は CoreAudio 経由）が、まだ試していません。
 > Windows は今のところ非対応です。
 
 ---
@@ -471,7 +483,7 @@ smpltrckr play sessions/2026-10-03-kaze-no-uta/kaze-no-uta.mod
 現在動作するもの：`.mod` の読み書き、リプレイヤー、キーボードエディタ、単独およびライブのエージェント、テーマ、
 3 言語。次の予定：
 
-- macOS での動作確認。Windows はその後
+- Windows 対応
 - 小さなサンプルエディタ
 
 計画の全体、決定事項、結果は [`PLAN.md`](PLAN.md)（フランス語）にあります。
