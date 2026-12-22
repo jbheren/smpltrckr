@@ -5,8 +5,8 @@ and what each phase delivered. `README.md` describes the program as users see it
 
 ## Where things stand (2026-12-02)
 
-- Phases 0 to 6 of `PLAN.md` are done and validated by JB. **v0.2.0 is released** on
-  https://github.com/jbheren/smpltrckr (public), with Linux x86_64 and ARM64 binaries. It adds the
+- Phases 0 to 6 of `PLAN.md` are done and validated by JB. **v0.3.0 is released** on
+  https://github.com/jbheren/smpltrckr (public), with Linux and macOS binaries (x86_64 and ARM64). It adds the
   Omarchy layer of `PLAN-omarchy.md` (state file, bar widget, menu, Arch package): see `CHANGELOG.md`.
 - Work briefs live in `docs/briefs/`; progress notes in `docs/`.
 - Local `main` may be ahead of `origin/main`: check with `git status` / `git log origin/main..`.
