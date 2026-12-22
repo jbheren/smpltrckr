@@ -282,8 +282,8 @@ from when the column is empty. **?** then **Tab** shows them all.
 | **Esc** | stop playback and the notes being listened to |
 | **Space** | edit mode on / off |
 | **F1 / F2** | octave of the piano keys |
-| **F3** | keyboard layout: QWERTY, AZERTY, QWERTZ |
-| **[ ]** | current sample (in the samples panel: finetune) |
+| **F3** | keyboard layout: QWERTY, AZERTY, QWERTZ, AZERTY Mac |
+| **[ ]** / **< >** | current sample (in the samples panel: finetune) |
 | **arrows, PgUp/PgDn** | move; **Tab / Shift+Tab**: next / previous voice |
 | **Del / Backspace** | clear the field / the whole cell |
 | **Ins / Ctrl+K** | insert / delete a row in the voice |

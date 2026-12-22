@@ -410,13 +410,13 @@ help.layout.keys:
   fr: F3
   ja: F3
 help.layout.what:
-  en: "keyboard layout: QWERTY, AZERTY, QWERTZ"
-  fr: "disposition du clavier : QWERTY, AZERTY, QWERTZ"
-  ja: "キー配列: QWERTY、AZERTY、QWERTZ"
+  en: "keyboard layout: QWERTY, AZERTY, QWERTZ, AZERTY Mac"
+  fr: "disposition du clavier : QWERTY, AZERTY, QWERTZ, AZERTY Mac"
+  ja: "キー配列: QWERTY、AZERTY、QWERTZ、AZERTY Mac"
 help.sample.keys:
-  en: "[ ]"
-  fr: "[ ]"
-  ja: "[ ]"
+  en: "[ ] / < >"
+  fr: "[ ] / < >"
+  ja: "[ ] / < >"
 help.sample.what:
   en: "current sample (in the samples panel: finetune)"
   fr: "sample courant (dans les samples : finetune)"

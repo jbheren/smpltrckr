@@ -18,26 +18,40 @@ pub struct Layout {
     piano_high: &'static str,
     /// Characters of the digit row without Shift, from 1 to 9 then 0.
     digit_row: [char; 10],
+    /// What a Mac sends for Option with the keys 1 to 8, 0 and S, when the terminal keeps Option
+    /// for special characters. Empty: not known.
+    option_row: &'static str,
 }
 
-pub const LAYOUTS: [Layout; 3] = [
+pub const LAYOUTS: [Layout; 4] = [
     Layout {
         name: "QWERTY",
         piano_low: "zsxdcvgbhnjm,l.;/",
         piano_high: "q2w3er5t6y7ui9o0p",
         digit_row: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+        option_row: "¡™£¢∞§¶•ºß",
     },
     Layout {
         name: "AZERTY",
         piano_low: "wsxdcvgbhnj,;l:m!",
         piano_high: "aéz\"er(t-yèuiçoàp",
         digit_row: ['&', 'é', '"', '\'', '(', '-', 'è', '_', 'ç', 'à'],
+        option_row: "",
     },
     Layout {
         name: "QWERTZ",
         piano_low: "ysxdcvgbhnjm,l.ö-",
         piano_high: "q2w3er5t6z7ui9o0p",
         digit_row: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+        option_row: "",
+    },
+    // On a Mac, '§', '!' and '=' sit where a PC has '-', '_' and '!'.
+    Layout {
+        name: "AZERTY Mac",
+        piano_low: "wsxdcvgbhnj,;l:m=",
+        piano_high: "aéz\"er(t§yèuiçoàp",
+        digit_row: ['&', 'é', '"', '\'', '(', '§', 'è', '!', 'ç', 'à'],
+        option_row: "\u{f8ff}ë“‘{¶«¡øÒ",
     },
 ];
 
@@ -45,7 +59,9 @@ impl Layout {
     pub fn by_name(name: &str) -> Option<Layout> {
         let name = name.to_ascii_lowercase();
         let wanted = match name.as_str() {
-            "fr" | "be" | "azerty" => "AZERTY",
+            "fr" | "be" | "azerty" if cfg!(target_os = "macos") => "AZERTY Mac",
+            "azerty-mac" => "AZERTY Mac",
+            "fr" | "be" | "azerty" | "azerty-pc" => "AZERTY",
             "de" | "ch" | "at" | "qwertz" => "QWERTZ",
             "us" | "gb" | "uk" | "qwerty" => "QWERTY",
             _ => return None,
@@ -75,6 +91,12 @@ impl Layout {
         })
     }
 
+    /// Digit, or 's', of the key held with Option, from the special character a Mac sends.
+    fn option(&self, c: char) -> Option<char> {
+        let i = self.option_row.chars().position(|x| x == c)?;
+        "123456780s".chars().nth(i)
+    }
+
     /// Hex digit typed (0-9, A-F).
     pub fn hex_digit(&self, c: char) -> Option<u32> {
         self.digit(c).or_else(|| c.to_digit(16))
@@ -82,7 +104,7 @@ impl Layout {
 }
 
 /// Layout at startup: `SMPLTRCKR_KEYBOARD` (or `SMPLTRCKR_CLAVIER`), then Hyprland's main
-/// keyboard, then localectl, then QWERTY.
+/// keyboard, then localectl, then the macOS setting, then QWERTY.
 pub fn detect_layout() -> Layout {
     let from_env = ["SMPLTRCKR_KEYBOARD", "SMPLTRCKR_CLAVIER"]
         .iter()
@@ -91,6 +113,7 @@ pub fn detect_layout() -> Layout {
     from_env
         .or_else(hyprland_layout)
         .or_else(localectl_layout)
+        .or_else(macos_layout)
         .unwrap_or(LAYOUTS[0])
 }
 
@@ -118,6 +141,33 @@ fn localectl_layout() -> Option<Layout> {
     let text = String::from_utf8(out.stdout).ok()?;
     let line = text.lines().find(|l| l.contains("X11 Layout:"))?;
     Layout::by_name(line.split(':').nth(1)?.trim().split(',').next()?)
+}
+
+fn macos_layout() -> Option<Layout> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let out = std::process::Command::new("defaults")
+        .args(["read", "com.apple.HIToolbox", "AppleSelectedInputSources"])
+        .output()
+        .ok()?;
+    macos_input_source(&String::from_utf8(out.stdout).ok()?)
+}
+
+/// Layout from the `"KeyboardLayout Name" = French;` line that `defaults` prints.
+fn macos_input_source(text: &str) -> Option<Layout> {
+    let line = text.lines().find(|l| l.contains("KeyboardLayout Name"))?;
+    let name = line.split('=').nth(1)?.trim().trim_matches([';', '"']);
+    let is = |words: &[&str]| words.iter().any(|w| name.contains(w));
+    Layout::by_name(if is(&["PC"]) && is(&["French", "AZERTY"]) {
+        "azerty-pc"
+    } else if is(&["French", "Belgian", "AZERTY"]) {
+        "azerty-mac"
+    } else if is(&["German", "Austrian", "QWERTZ"]) {
+        "qwertz"
+    } else {
+        "qwerty"
+    })
 }
 
 /// Zone that gets the navigation keys.
@@ -187,8 +237,16 @@ pub enum Action {
 pub fn action(key: KeyEvent, focus: Focus, layout: Layout) -> Option<Action> {
     use Action::*;
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-    let alt = key.modifiers.contains(KeyModifiers::ALT);
-    Some(match key.code {
+    let mut alt = key.modifiers.contains(KeyModifiers::ALT);
+    let mut code = key.code;
+    // Most Mac terminals keep Option for special characters: Option+2 comes in as 'ë' or '™'.
+    if cfg!(target_os = "macos")
+        && let KeyCode::Char(c) = code
+        && let Some(held) = layout.option(c)
+    {
+        (code, alt) = (KeyCode::Char(held), true);
+    }
+    Some(match code {
         KeyCode::Char('q') if ctrl => Quit,
         KeyCode::Char('s') if ctrl => Save,
         KeyCode::Char('w') if ctrl => SaveAs,
@@ -222,14 +280,14 @@ pub fn action(key: KeyEvent, focus: Focus, layout: Layout) -> Option<Action> {
         KeyCode::F(6) => SetFocus(Focus::Orders),
         KeyCode::F(7) => SetFocus(Focus::Samples),
         KeyCode::F(8) => Journal,
-        KeyCode::Char('[') => {
+        KeyCode::Char('[' | '<') => {
             if focus == Focus::Samples {
                 FinetuneDown
             } else {
                 PrevSample
             }
         }
-        KeyCode::Char(']') => {
+        KeyCode::Char(']' | '>') => {
             if focus == Focus::Samples {
                 FinetuneUp
             } else {
@@ -287,7 +345,7 @@ mod tests {
 
     #[test]
     fn piano_keys_sit_at_the_same_places_on_every_layout() {
-        let [qwerty, azerty, qwertz] = LAYOUTS;
+        let [qwerty, azerty, qwertz, azerty_mac] = LAYOUTS;
         // Bottom-left key: C; the QWERTY 'A' key (AZERTY 'Q'): nothing.
         assert_eq!(qwerty.piano('z'), Some(0));
         assert_eq!(azerty.piano('w'), Some(0));
@@ -298,6 +356,9 @@ mod tests {
         assert_eq!(azerty.piano('é'), Some(13));
         assert_eq!(azerty.piano(','), Some(11));
         assert_eq!(azerty.piano('p'), Some(28));
+        // Same spots on a Mac: the 6 key, and the last one of the bottom row.
+        assert_eq!(azerty_mac.piano('§'), azerty.piano('-'));
+        assert_eq!(azerty_mac.piano('='), azerty.piano('!'));
         for layout in LAYOUTS {
             assert_eq!(layout.piano_low.chars().count(), 17, "{}", layout.name);
             assert_eq!(layout.piano_high.chars().count(), 17, "{}", layout.name);
@@ -306,7 +367,7 @@ mod tests {
 
     #[test]
     fn azerty_digit_row_counts_as_digits() {
-        let azerty = Layout::by_name("fr").unwrap();
+        let azerty = Layout::by_name("azerty-pc").unwrap();
         assert_eq!(azerty.digit('&'), Some(1));
         assert_eq!(azerty.digit('à'), Some(0));
         assert_eq!(azerty.hex_digit('c'), Some(12));
@@ -315,6 +376,31 @@ mod tests {
             action(alt_e, Focus::Pattern, azerty),
             Some(Action::ToggleMute(1))
         );
+    }
+
+    #[test]
+    fn mac_keyboards_are_recognised() {
+        let read = |name: &str| {
+            let text = format!("(\n  {{\n    \"KeyboardLayout Name\" = {name};\n  }}\n)");
+            macos_input_source(&text).unwrap().name
+        };
+        assert_eq!(read("French"), "AZERTY Mac");
+        assert_eq!(read("\"French - PC\""), "AZERTY");
+        assert_eq!(read("German"), "QWERTZ");
+        assert_eq!(read("ABC"), "QWERTY");
+        assert_eq!(macos_input_source("()"), None);
+    }
+
+    #[test]
+    fn option_characters_stand_for_their_key() {
+        let mac = Layout::by_name("azerty-mac").unwrap();
+        assert_eq!((mac.option('ë'), mac.option('Ò')), (Some('2'), Some('s')));
+        assert_eq!((mac.option('é'), mac.digit('!')), (None, Some(8)));
+        for layout in LAYOUTS.iter().filter(|l| !l.option_row.is_empty()) {
+            assert_eq!(layout.option_row.chars().count(), 10, "{}", layout.name);
+            let typed = |c| layout.piano(c).is_some() || layout.digit(c).is_some();
+            assert!(!layout.option_row.chars().any(typed), "{}", layout.name);
+        }
     }
 
     #[test]

@@ -11,6 +11,9 @@
 - **Web player.** `web/build.py` makes one HTML page that plays the example songs with smpltrckr's own
   replayer (WebAssembly), colours each note by its author and replays how a song was made. It also opens
   a `.mod` with its story. See [web/README.md](web/README.md).
+- **Mac keyboards.** The layout is read from the macOS settings, with an "AZERTY Mac" of its own.
+  Mute, solo and reset also work when the terminal keeps Option for special characters. `<` and `>`
+  change the current sample like `[` and `]`, on every system.
 
 ## 0.2.0 — 2026-12-02
 

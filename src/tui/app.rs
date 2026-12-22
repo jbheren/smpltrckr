@@ -1190,7 +1190,7 @@ mod tests {
     #[test]
     fn every_azerty_piano_key_writes_its_note() {
         let mut a = app();
-        a.layout = keys::Layout::by_name("azerty").unwrap();
+        a.layout = keys::Layout::by_name("azerty-pc").unwrap();
         a.octave = 1;
         press(&mut a, KeyCode::Char(' '));
         // The 17 + 17 keys: bottom and middle rows, then the top rows.

@@ -286,8 +286,8 @@ des effets quand la colonne est vide. **?** puis **Tab** les montre tous.
 | **Échap** | arrêter la lecture et les notes écoutées |
 | **Espace** | mode édition oui / non |
 | **F1 / F2** | octave du clavier piano |
-| **F3** | disposition du clavier : QWERTY, AZERTY, QWERTZ |
-| **[ ]** | sample courant (dans les samples : finetune) |
+| **F3** | disposition du clavier : QWERTY, AZERTY, QWERTZ, AZERTY Mac |
+| **[ ]** / **< >** | sample courant (dans les samples : finetune) |
 | **flèches, PgPréc/PgSuiv** | se déplacer ; **Tab / Maj+Tab** : voie suivante / précédente |
 | **Suppr / Retour arrière** | effacer le champ / toute la cellule |
 | **Inser / Ctrl+K** | insérer / supprimer une ligne dans la voie |
