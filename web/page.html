@@ -27,15 +27,15 @@ button[aria-pressed=true]{color:var(--strong);border-color:var(--text)}
 #main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line)}
 #scroller{overflow-x:auto}
-#score{--rh:22px;min-width:max-content}.few #score{min-width:0}
+#score{--rh:22px;--half:8;min-width:max-content}.few #score{min-width:0}
 .cols{display:grid;grid-template-columns:4ch repeat(var(--v),minmax(var(--cw),1fr))}
 .cols>*{padding-left:1ch}
 #head{border-bottom:1px solid var(--line)}
 #head button{border:0;border-left:1px solid var(--line);border-radius:0;padding:6px 1ch 0;text-align:left;color:var(--dim)}
 #head button.off{opacity:.4;text-decoration:line-through}
 #head canvas{display:block;width:100%;height:44px}
-#view{position:relative;height:calc(var(--rh)*17);overflow:hidden;touch-action:pan-x}
-#now{position:absolute;inset:calc(var(--rh)*8) 0 auto;height:var(--rh);background:var(--play)}
+#view{position:relative;height:calc(var(--rh)*(2*var(--half) + 1));overflow:hidden;touch-action:pan-x}
+#now{position:absolute;inset:calc(var(--rh)*var(--half)) 0 auto;height:var(--rh);background:var(--play)}
 #rows{position:relative;will-change:transform}
 .r{height:var(--rh);line-height:var(--rh);white-space:pre;color:var(--faint)}
 .r>span{border-left:1px solid #3a4253}.r>i{font-style:normal;color:var(--dim)}.r.beat>i{color:var(--strong)}
@@ -53,7 +53,7 @@ h2{font-size:15px;font-weight:400;color:var(--dim);margin:0 0 10px}
 #map i{position:absolute;left:0;right:0;height:2px;background:#fff;top:3px}
 #share{display:flex;height:16px;gap:2px;margin-bottom:8px}#share span{display:block}
 #legend div{display:flex;justify-content:space-between}
-#controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+#controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
 #play{background:var(--strong);color:#14161d;border-color:var(--strong);font-weight:700;min-width:11ch}
 #build{border-color:var(--text);color:var(--strong)}
 #story{margin-top:14px;padding:12px}
@@ -65,9 +65,10 @@ a{color:var(--text)}
 #error{color:#ff9d9d;margin-top:12px}
 body.drop #main{outline:2px dashed #fff;outline-offset:6px}
 @media(max-width:900px){#main{grid-template-columns:minmax(0,1fr)}#map canvas{height:96px}#map{max-height:none;flex-wrap:nowrap;overflow-x:auto}#map button{flex:none}}
-@media(max-width:600px){#score{--rh:20px;font-size:13px}#view{height:calc(var(--rh)*13)}#now{inset:calc(var(--rh)*6) 0 auto}
+@media(max-width:600px){#score{--rh:20px;--half:6;font-size:13px}
 .few .r s{display:none}.few .cols{grid-template-columns:3ch repeat(var(--v),minmax(0,1fr))}.few .cols>*{padding-left:.5ch}#head button{padding:6px .5ch 0}}
 s{text-decoration:none}
+@media(max-height:900px){#score{--half:5}}
 @media(prefers-reduced-motion:reduce){.fresh{animation:none}}
 </style>
 </head>
@@ -83,16 +84,16 @@ s{text-decoration:none}
 <p id="about"></p>
 <div id="main">
   <div id="left">
-    <div class="panel" id="scroller"><div id="score">
-      <div id="head" class="cols"></div>
-      <div id="view"><div id="now"></div><div id="rows"></div></div>
-    </div></div>
     <div id="controls">
       <button id="play"></button>
       <button id="build" data-t="build"></button>
       <button id="open" data-t="open"></button>
       <input id="files" type="file" multiple hidden>
     </div>
+    <div class="panel" id="scroller"><div id="score">
+      <div id="head" class="cols"></div>
+      <div id="view"><div id="now"></div><div id="rows"></div></div>
+    </div></div>
     <div id="story" class="panel">
       <canvas id="ticks"></canvas>
       <input id="step" type="range" min="0" value="0">
@@ -283,8 +284,8 @@ function drawMap() {
 function place() {
   const position = Math.min(at >> 6, score.orders.length - 1), row = at & 63, pattern = score.orders[position];
   if (pattern !== shown) drawPattern(pattern);
-  const small = matchMedia("(max-width:600px)").matches;
-  $("rows").style.transform = `translateY(${(small ? 20 * 6 : 22 * 8) - row * (small ? 20 : 22)}px)`;
+  const band = $("now");
+  $("rows").style.transform = `translateY(${band.offsetTop - row * band.offsetHeight}px)`;
   [...$("map").children].forEach((b, i) => {
     const on = i === position, line = b.lastChild;
     if (on && !b.classList.contains("on")) { const m = $("map"); m.scrollTo({top: b.offsetTop - m.offsetTop - 40, left: b.offsetLeft - m.offsetLeft - 40}); }

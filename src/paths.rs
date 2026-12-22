@@ -42,8 +42,8 @@ pub fn state_path() -> Option<PathBuf> {
     )
 }
 
-/// Folder for safety copies of untitled songs: `$XDG_STATE_HOME/smpltrckr`, else the local
-/// data folder.
+/// Folder for safety copies of untitled songs: `$XDG_STATE_HOME/smpltrckr` on Linux,
+/// `~/Library/Application Support/smpltrckr` on macOS (which ignores the variable).
 pub fn recovery_dir() -> PathBuf {
     match directories::BaseDirs::new() {
         Some(d) => d
