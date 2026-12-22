@@ -16,10 +16,10 @@ jobs:
     strategy:
       matrix:
         include:
-          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu, name: x86_64-linux }
-          - { runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, name: aarch64-linux }
-          - { runner: macos-latest, target: aarch64-apple-darwin, name: arm64-macos }
-          - { runner: macos-latest, target: x86_64-apple-darwin, name: x86_64-macos }
+          - { runner: ubuntu-22.04, name: x86_64-linux, builds: "x86_64-unknown-linux-gnu:x86_64-linux" }
+          - { runner: ubuntu-22.04-arm, name: aarch64-linux, builds: "aarch64-unknown-linux-gnu:aarch64-linux" }
+          # Both Macs on one machine: macOS runners are scarce.
+          - { runner: macos-latest, name: macos, builds: "aarch64-apple-darwin:arm64-macos x86_64-apple-darwin:x86_64-macos" }
     runs-on: ${{ matrix.runner }}
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
@@ -29,21 +29,23 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
       - run: cargo test --release
-      - run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: Package
+      - name: Build and package
         run: |
-          name=smpltrckr-${GITHUB_REF_NAME//\//-}-${{ matrix.name }}
-          bin=target/${{ matrix.target }}/release/smpltrckr
-          mkdir "$name"
-          strip "$bin"
-          # Apple Silicon only runs signed code: stripping breaks the linker's signature.
-          if [ "$RUNNER_OS" = macOS ]; then codesign --force --sign - "$bin"; fi
-          cp "$bin" README.md README.fr.md LICENSE "$name"/
-          tar czf "$name.tar.gz" "$name"
-          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
+          for build in ${{ matrix.builds }}; do
+            target=${build%%:*}
+            name=smpltrckr-${GITHUB_REF_NAME//\//-}-${build##*:}
+            bin=target/$target/release/smpltrckr
+            rustup target add "$target"
+            cargo build --release --locked --target "$target"
+            strip "$bin"
+            # Apple Silicon only runs signed code: stripping breaks the linker's signature.
+            if [ "$RUNNER_OS" = macOS ]; then codesign --force --sign - "$bin"; fi
+            mkdir "$name"
+            cp "$bin" README.md README.fr.md LICENSE "$name"/
+            tar czf "$name.tar.gz" "$name"
+            shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
