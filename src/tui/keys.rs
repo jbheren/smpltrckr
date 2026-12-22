@@ -148,23 +148,28 @@ fn macos_layout() -> Option<Layout> {
         return None;
     }
     let out = std::process::Command::new("defaults")
-        .args(["read", "com.apple.HIToolbox", "AppleSelectedInputSources"])
+        .args([
+            "read",
+            "com.apple.HIToolbox",
+            "AppleCurrentKeyboardLayoutInputSourceID",
+        ])
         .output()
         .ok()?;
     macos_input_source(&String::from_utf8(out.stdout).ok()?)
 }
 
-/// Layout from the `"KeyboardLayout Name" = French;` line that `defaults` prints.
-fn macos_input_source(text: &str) -> Option<Layout> {
-    let line = text.lines().find(|l| l.contains("KeyboardLayout Name"))?;
-    let name = line.split('=').nth(1)?.trim().trim_matches([';', '"']);
+/// Layout from the identifier of the active one, such as `com.apple.keylayout.French`.
+fn macos_input_source(id: &str) -> Option<Layout> {
+    let name = id.trim().strip_prefix("com.apple.keylayout.")?;
     let is = |words: &[&str]| words.iter().any(|w| name.contains(w));
-    Layout::by_name(if is(&["PC"]) && is(&["French", "AZERTY"]) {
+    Layout::by_name(if is(&["Swiss", "German", "Austrian", "QWERTZ"]) {
+        "qwertz"
+    } else if is(&["Canadian"]) {
+        "qwerty"
+    } else if name == "French-PC" {
         "azerty-pc"
     } else if is(&["French", "Belgian", "AZERTY"]) {
         "azerty-mac"
-    } else if is(&["German", "Austrian", "QWERTZ"]) {
-        "qwertz"
     } else {
         "qwerty"
     })
@@ -380,15 +385,21 @@ mod tests {
 
     #[test]
     fn mac_keyboards_are_recognised() {
-        let read = |name: &str| {
-            let text = format!("(\n  {{\n    \"KeyboardLayout Name\" = {name};\n  }}\n)");
-            macos_input_source(&text).unwrap().name
-        };
-        assert_eq!(read("French"), "AZERTY Mac");
-        assert_eq!(read("\"French - PC\""), "AZERTY");
-        assert_eq!(read("German"), "QWERTZ");
-        assert_eq!(read("ABC"), "QWERTY");
-        assert_eq!(macos_input_source("()"), None);
+        for (name, layout) in [
+            ("French", "AZERTY Mac"),
+            ("ABC-AZERTY", "AZERTY Mac"),
+            ("Belgian", "AZERTY Mac"),
+            ("French-PC", "AZERTY"),
+            ("SwissFrench", "QWERTZ"),
+            ("SwissGerman", "QWERTZ"),
+            ("German", "QWERTZ"),
+            ("CanadianFrench-PC", "QWERTY"),
+            ("ABC", "QWERTY"),
+        ] {
+            let id = format!("com.apple.keylayout.{name}\n");
+            assert_eq!(macos_input_source(&id).unwrap().name, layout, "{name}");
+        }
+        assert_eq!(macos_input_source(""), None);
     }
 
     #[test]
