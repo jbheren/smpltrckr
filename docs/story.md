@@ -30,3 +30,6 @@ Sample data is not in the story: take it from the `.mod`, which holds the latest
 
 Saving again adds the new steps. A later session on the same file adds its own `start` and steps.
 Saving under another name writes the current session only.
+
+The safety copy of unsaved work has a story too, `song.autosave.mod.story.jsonl`, with only what is
+not saved yet. After a crash, the next save adds it to the song's story.

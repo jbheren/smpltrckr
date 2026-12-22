@@ -193,7 +193,17 @@ impl Editor {
 
     /// Writes the story next to the song (see `Story::save`).
     pub fn save_story(&mut self, song: &Path, continues: bool) -> std::io::Result<()> {
-        self.story.save(song, continues)
+        self.story.save(&self.song, song, continues)
+    }
+
+    /// What the safety copy keeps of the story (see `Story::unsaved`).
+    pub fn unsaved_story(&self) -> std::io::Result<String> {
+        self.story.unsaved()
+    }
+
+    /// Takes over the story of a run that crashed.
+    pub fn resume_story(&mut self, earlier: String) {
+        self.story.resume(earlier);
     }
 
     /// Applies the replacements in order, adds them to the story and returns their inverses, in

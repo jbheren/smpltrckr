@@ -289,7 +289,7 @@ impl App {
         }
         let editor = &self.session.editor;
         let path = self.session.path.as_deref();
-        if let Err(e) = autosave.update(editor.song(), path, editor.change_count()) {
+        if let Err(e) = autosave.update(editor, path) {
             self.status = t!("status.autosave_error", error = e).into_owned();
         }
     }

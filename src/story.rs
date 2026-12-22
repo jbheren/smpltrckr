@@ -206,15 +206,48 @@ pub struct Story {
     steps: Vec<Step>,
     /// File written last, and how many steps it already holds.
     written: Option<(PathBuf, usize)>,
+    /// The song when the story was written last (or when the session began).
+    since: Start,
+    /// Lines of an earlier run that crashed before saving them.
+    earlier: String,
+}
+
+fn line(line: &Line) -> std::io::Result<String> {
+    Ok(serde_json::to_string(line)? + "\n")
 }
 
 impl Story {
     pub fn new(song: &Song) -> Self {
+        let start = Start::of(song);
         Self {
-            start: Start::of(song),
+            since: start.clone(),
+            start,
             steps: Vec::new(),
             written: None,
+            earlier: String::new(),
         }
+    }
+
+    /// Takes over what a crashed run had to tell. A damaged text is left out.
+    pub fn resume(&mut self, earlier: String) {
+        let sound = |l: &str| serde_json::from_str::<Line>(l).is_ok();
+        if earlier.lines().all(sound) {
+            self.earlier = earlier;
+        }
+    }
+
+    /// What is not in the song's story yet, for the safety copy. It opens with its own `start`,
+    /// so it makes sense after the saved story as well as alone.
+    pub fn unsaved(&self) -> std::io::Result<String> {
+        let from = self.written.as_ref().map_or(0, |(_, steps)| *steps);
+        let mut text = self.earlier.clone();
+        if from < self.steps.len() {
+            text += &line(&Line::Start(self.since.clone()))?;
+            for step in &self.steps[from..] {
+                text += &line(&Line::Step(step.clone()))?;
+            }
+        }
+        Ok(text)
     }
 
     pub fn push(&mut self, step: Step) {
@@ -228,24 +261,23 @@ impl Story {
 
     /// Writes the story next to the song saved at `song`. Saving again adds the new steps.
     /// `continues` tells that the song came from that very file: its earlier sessions are kept.
-    pub fn save(&mut self, song: &Path, continues: bool) -> std::io::Result<()> {
-        let path = story_path(song);
+    pub fn save(&mut self, song: &Song, file: &Path, continues: bool) -> std::io::Result<()> {
+        let path = story_path(file);
         let known = match &self.written {
             Some((file, steps)) if *file == path && path.exists() => Some(*steps),
             _ => None,
         };
         let from = known.unwrap_or(0);
-        if from == self.steps.len() && (known.is_some() || continues) {
+        let nothing_new = from == self.steps.len() && self.earlier.is_empty();
+        if nothing_new && (known.is_some() || continues) {
             return Ok(());
         }
-        let mut text = String::new();
-        if known.is_none() {
-            text += &serde_json::to_string(&Line::Start(self.start.clone()))?;
-            text.push('\n');
+        let mut text = self.earlier.clone();
+        if known.is_none() && (from < self.steps.len() || text.is_empty()) {
+            text += &line(&Line::Start(self.start.clone()))?;
         }
         for step in &self.steps[from..] {
-            text += &serde_json::to_string(&Line::Step(step.clone()))?;
-            text.push('\n');
+            text += &line(&Line::Step(step.clone()))?;
         }
         let append = known.is_some() || continues;
         std::fs::OpenOptions::new()
@@ -256,6 +288,8 @@ impl Story {
             .open(&path)?
             .write_all(text.as_bytes())?;
         self.written = Some((path, self.steps.len()));
+        self.since = Start::of(song);
+        self.earlier.clear();
         Ok(())
     }
 }

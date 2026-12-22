@@ -6,8 +6,8 @@
   author (agent or keyboard) and its time, enough to replay how the song was made. Sessions on the
   same file follow one another. Format: [docs/story.md](docs/story.md).
 - **Safety copy.** The editor copies unsaved work every 30 seconds (`song.autosave.mod` next to the
-  song, or the state folder for an untitled one) and offers it back after a crash. The song file
-  itself is only written when you save.
+  song, or the state folder for an untitled one) and offers it back after a crash, with who wrote
+  what. The song file itself is only written when you save.
 - **Web player.** `web/build.py` makes one HTML page that plays the example songs with smpltrckr's own
   replayer (WebAssembly), colours each note by its author and replays how a song was made. It also opens
   a `.mod` with its story. See [web/README.md](web/README.md).

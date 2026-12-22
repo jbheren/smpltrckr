@@ -32,9 +32,11 @@ pub fn run(
     let recovered = autosave::recover(file.as_deref(), &folder);
     let mut safety = Autosave::new(&folder);
     let was_recovered = recovered.is_some();
+    let mut story = String::new();
     let song = match (recovered, &file) {
-        (Some((song, copy)), _) => {
+        (Some((song, told, copy)), _) => {
             safety.adopt(copy);
+            story = told;
             song
         }
         (None, Some(path)) if path.exists() => protracker::read(&std::fs::read(path)?)?,
@@ -50,6 +52,7 @@ pub fn run(
     let mut app = App::new(song, file, audio);
     app.autosave = Some(safety);
     app.session.dirty = was_recovered;
+    app.session.editor.resume_story(story);
     app.layout = match layout {
         Some(name) => keys::Layout::by_name(&name).ok_or_else(|| {
             anyhow::anyhow!(t!("status.unknown_layout", layout = format!("{name:?}")))
