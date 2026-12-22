@@ -8,6 +8,9 @@
 - **Safety copy.** The editor copies unsaved work every 30 seconds (`song.autosave.mod` next to the
   song, or the state folder for an untitled one) and offers it back after a crash. The song file
   itself is only written when you save.
+- **Web player.** `web/build.py` makes one HTML page that plays the example songs with smpltrckr's own
+  replayer (WebAssembly), colours each note by its author and replays how a song was made. It also opens
+  a `.mod` with its story. See [web/README.md](web/README.md).
 
 ## 0.2.0 — 2026-12-02
 

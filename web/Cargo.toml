@@ -1,0 +1,15 @@
+[package]
+name = "smpltrckr-web"
+version = "0.1.0"
+edition = "2024"
+description = "smpltrckr's replayer in a web page"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rust-i18n = "4.2.4"
+serde_json = "1.0.154"
+smpltrckr = { path = "..", default-features = false }

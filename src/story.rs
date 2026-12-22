@@ -20,7 +20,15 @@ pub const VERSION: u32 = 1;
 /// A cell and where it goes: pattern, row, voice (from 0), then period, sample, effect and
 /// parameter as in the file. All zeros: the cell was cleared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Placed(usize, usize, usize, u16, u8, u8, u8);
+pub struct Placed(
+    pub usize,
+    pub usize,
+    pub usize,
+    pub u16,
+    pub u8,
+    pub u8,
+    pub u8,
+);
 
 impl Placed {
     fn new(pattern: usize, row: usize, voice: usize, c: &Cell) -> Self {

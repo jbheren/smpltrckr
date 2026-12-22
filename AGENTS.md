@@ -78,6 +78,8 @@ src/
   lang.rs                 locale detection (SMPLTRCKR_LANG, LANGUAGE, LC_*, LANG)
   tui/                    app (state, keys), view (drawing), dialog, keys (layouts), effects help,
                           theme (Omarchy colors.toml), particles, show (splash, AUTHOR)
+  telling.rs              replays a story file: the song at any step, and the author of each note
+web/                      the web player (own crate; the core without its `app` feature)
 locales/*.yml             en / fr / ja strings (rust-i18n); build.rs rebuilds when they change
 sessions/                 example songs with their journals (CC BY-NC-SA 4.0)
 ```

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>smpltrckr · Écouter la rencontre</title>
+<meta name="description" content="Des morceaux composés par un humain et un agent IA. On les écoute, et on voit qui a posé chaque note.">
+<style>
+:root{color-scheme:dark;--bg:#1d202a;--panel:#252832;--line:#4a5468;--text:#c9ccd6;--dim:#8d96a8;--faint:#555e70;
+--strong:#fff;--agent:#6fe3a5;--human:#ffa27a;--nobody:#a9b1c0;--play:#27598c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "JetBrains Mono","JetBrainsMono Nerd Font","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:20px max(16px,3vw) 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+#logo{width:min(290px,58vw);height:auto;display:block}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 8px;color:var(--strong)}
+p{margin:0;max-width:100ch}
+b.a{color:var(--agent)}b.h{color:var(--human)}
+button{font:inherit;color:var(--text);background:none;border:1px solid var(--line);border-radius:3px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--text);color:var(--strong)}
+:focus-visible{outline:2px solid var(--strong);outline-offset:2px}
+.langs{display:flex;gap:4px}.langs button{padding:6px 10px;border-color:transparent;color:var(--dim)}
+button[aria-pressed=true]{color:var(--strong);border-color:var(--text)}
+#songs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
+#about{color:var(--dim);min-height:1.5em;margin-bottom:18px}
+#main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line)}
+#scroller{overflow-x:auto}
+#score{--rh:22px;min-width:max-content}.few #score{min-width:0}
+.cols{display:grid;grid-template-columns:4ch repeat(var(--v),minmax(var(--cw),1fr))}
+.cols>*{padding-left:1ch}
+#head{border-bottom:1px solid var(--line)}
+#head button{border:0;border-left:1px solid var(--line);border-radius:0;padding:6px 1ch 0;text-align:left;color:var(--dim)}
+#head button.off{opacity:.4;text-decoration:line-through}
+#head canvas{display:block;width:100%;height:44px}
+#view{position:relative;height:calc(var(--rh)*17);overflow:hidden;touch-action:pan-x}
+#now{position:absolute;inset:calc(var(--rh)*8) 0 auto;height:var(--rh);background:var(--play)}
+#rows{position:relative;will-change:transform}
+.r{height:var(--rh);line-height:var(--rh);white-space:pre;color:var(--faint)}
+.r>span{border-left:1px solid #3a4253}.r>i{font-style:normal;color:var(--dim)}.r.beat>i{color:var(--strong)}
+.r .n0{color:var(--nobody)}.r .n1{color:var(--agent)}.r .n2{color:var(--human)}
+.r b{font-weight:700}.r u{text-decoration:none;opacity:.55}
+.fresh{animation:fresh 1.2s ease-out}
+@keyframes fresh{from{background:#fff;color:#000}to{background:transparent}}
+#side{display:grid;gap:18px}
+#side .panel{padding:12px}
+h2{font-size:15px;font-weight:400;color:var(--dim);margin:0 0 10px}
+#map{display:flex;flex-wrap:wrap;gap:8px;max-height:460px;overflow-y:auto;padding:3px}
+#map button{position:relative;min-height:0;padding:3px 4px 2px;font-size:13px;line-height:1.4;color:var(--dim)}
+#map button.on{border-color:var(--strong);color:var(--strong)}
+#map canvas{display:block;width:44px;height:128px}
+#map i{position:absolute;left:0;right:0;height:2px;background:#fff;top:3px}
+#share{display:flex;height:16px;gap:2px;margin-bottom:8px}#share span{display:block}
+#legend div{display:flex;justify-content:space-between}
+#controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+#play{background:var(--strong);color:#14161d;border-color:var(--strong);font-weight:700;min-width:11ch}
+#build{border-color:var(--text);color:var(--strong)}
+#story{margin-top:14px;padding:12px}
+#ticks{display:block;width:100%;height:26px}
+#step{width:100%;margin:0;height:32px;accent-color:#fff}
+#what{min-height:1.5em}
+footer{margin-top:32px;color:var(--dim);display:grid;gap:8px}
+a{color:var(--text)}
+#error{color:#ff9d9d;margin-top:12px}
+body.drop #main{outline:2px dashed #fff;outline-offset:6px}
+@media(max-width:900px){#main{grid-template-columns:minmax(0,1fr)}#map canvas{height:96px}#map{max-height:none;flex-wrap:nowrap;overflow-x:auto}#map button{flex:none}}
+@media(max-width:600px){#score{--rh:20px;font-size:13px}#view{height:calc(var(--rh)*13)}#now{inset:calc(var(--rh)*6) 0 auto}
+.few .r s{display:none}.few .cols{grid-template-columns:3ch repeat(var(--v),minmax(0,1fr))}.few .cols>*{padding-left:.5ch}#head button{padding:6px .5ch 0}}
+s{text-decoration:none}
+@media(prefers-reduced-motion:reduce){.fresh{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <svg id="logo" viewBox="0 0 47 5" role="img" aria-label="smpltrckr"></svg>
+  <div class="langs"><button id="fr" lang="fr">fr</button><button id="en" lang="en">en</button></div>
+</header>
+<h1 data-t="title"></h1>
+<p id="intro"></p>
+<div id="songs"></div>
+<p id="about"></p>
+<div id="main">
+  <div id="left">
+    <div class="panel" id="scroller"><div id="score">
+      <div id="head" class="cols"></div>
+      <div id="view"><div id="now"></div><div id="rows"></div></div>
+    </div></div>
+    <div id="controls">
+      <button id="play"></button>
+      <button id="build" data-t="build"></button>
+      <button id="open" data-t="open"></button>
+      <input id="files" type="file" multiple hidden>
+    </div>
+    <div id="story" class="panel">
+      <canvas id="ticks"></canvas>
+      <input id="step" type="range" min="0" value="0">
+      <div id="what" aria-live="off"></div>
+    </div>
+    <div id="error" role="alert"></div>
+  </div>
+  <div id="side">
+    <div class="panel"><h2 data-t="who"></h2><div id="share"></div><div id="legend"></div></div>
+    <div class="panel"><h2 data-t="map"></h2><div id="map"></div></div>
+  </div>
+</div>
+<footer>
+  <p data-t="how"></p>
+  <p><a href="https://github.com/jbheren/smpltrckr">github.com/jbheren/smpltrckr</a> · <span data-t="licence"></span></p>
+</footer>
+</div>
+<script>
+{
+const WASM = "{{WASM}}";
+const SONGS = {{SONGS}};
+const TEXT = {
+  fr: {
+    title: "Qui a posé cette note ?",
+    intro: ["Des morceaux écrits dans ", "smpltrckr", " par un humain et un agent IA. Les notes de l'", "agent", " sont en vert, celles de ", "l'humain", " en orange."],
+    play: "▶ Écouter", stop: "■ Arrêter", build: "Rejouer la construction", open: "Ouvrir un .mod",
+    who: "Qui a écrit les notes", map: "Tout le morceau", agent: "Agent", human: "Humain", nobody: "Auteur inconnu",
+    voice: "voie", empty: "Avant la première note", steps: (n, all) => `étape ${n} sur ${all}`,
+    how: "Dans une case : la note, l'instrument, l'effet. Cliquer sur une voie la coupe. Le fichier .story.jsonl que smpltrckr écrit à côté du morceau dit qui a posé chaque note : ouvrez les deux ensemble.",
+    licence: "code GPL-3.0, morceaux CC BY-NC-SA 4.0",
+    nostory: "Ce fichier n'a pas de récit : on ne sait pas qui a posé les notes.", yours: "Votre fichier.",
+    noaudio: "Ce navigateur ne peut pas jouer le son ici.", nomod: "Choisissez un fichier .mod, seul ou avec son .story.jsonl.",
+    undo: "annule", redo: "rétablit",
+    what: {drums: "la batterie", "hi-hat": "le charleston", bass: "la basse", melody: "la mélodie", glides: "les glissés entre les notes de l'humain",
+      "copy of the first pattern": "une copie du premier motif, pour la suite", "counter-melody": "le contre-chant, à la place du charleston"},
+  },
+  en: {
+    title: "Who wrote this note?",
+    intro: ["Songs written in ", "smpltrckr", " by a human and an AI agent. The ", "agent", "'s notes are green, ", "the human", "'s are orange."],
+    play: "▶ Listen", stop: "■ Stop", build: "Replay how it was made", open: "Open a .mod",
+    who: "Who wrote the notes", map: "The whole song", agent: "Agent", human: "Human", nobody: "Unknown author",
+    voice: "voice", empty: "Before the first note", steps: (n, all) => `step ${n} of ${all}`,
+    how: "In a cell: the note, the instrument, the effect. Click a voice to mute it. The .story.jsonl file that smpltrckr writes next to a song says who wrote each note: open both together.",
+    licence: "code GPL-3.0, songs CC BY-NC-SA 4.0",
+    nostory: "This file has no story: nobody knows who wrote the notes.", yours: "Your file.",
+    noaudio: "This browser cannot play sound here.", nomod: "Choose a .mod file, alone or with its .story.jsonl.",
+    undo: "undoes", redo: "redoes",
+    what: {glides: "glides between the human's notes", "copy of the first pattern": "a copy of the first pattern, to go on", "counter-melody": "a counter-melody, in place of the hi-hat"},
+  },
+};
+const COLOURS = ["#a9b1c0", "#6fe3a5", "#ffa27a"];
+const LOGO = ["████ █   █ ████ █     █████ ████ ████ █  █ ████", "█    ██ ██ █  █ █       █   █  █ █    █ █  █  █", "████ █ █ █ ████ █       █   ████ █    ██   ████", "   █ █   █ █    █       █   █ █  █    █ █  █ █", "████ █   █ █    ████    █   █  █ ████ █  █ █  █"];
+
+// Runs in the page and in the audio worklet: the module, and text in and out of it.
+function machine(bytes) {
+  const x = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
+  return {
+    x,
+    load(song, rate, french) {
+      const at = x.input(song.mod.length + song.story.length);
+      const memory = new Uint8Array(x.memory.buffer);
+      memory.set(song.mod, at);
+      memory.set(song.story, at + song.mod.length);
+      return x.load(song.mod.length, song.author, rate, french ? 1 : 0);
+    },
+    bytes: () => new Uint8Array(x.memory.buffer, x.text_ptr(), x.text_len()).slice(),
+  };
+}
+const WORKLET = `const machine = ${machine};
+registerProcessor("smpltrckr", class extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    this.m = machine(options.processorOptions.wasm);
+    this.voices = 0;
+    this.blocks = 0;
+    this.port.onmessage = ({data: [what, ...args]}) => {
+      if (what === "load") { this.m.load(args[0], sampleRate, false); this.voices = args[1]; }
+      else this.m.x[what](...args);
+    };
+  }
+  process(_, [out]) {
+    const x = this.m.x, n = out[0].length;
+    const at = x.render(n), sound = new Float32Array(x.memory.buffer, at, n * 2);
+    for (let i = 0; i < n; i++) { out[0][i] = sound[2 * i]; if (out[1]) out[1][i] = sound[2 * i + 1]; }
+    if (++this.blocks % 10 === 0) {
+      const s = x.scopes();
+      this.port.postMessage([x.position(), new Float32Array(x.memory.buffer, s, this.voices * 128).slice()]);
+    }
+    return true;
+  }
+});`;
+
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+const decode = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+const two = n => String(n).padStart(2, "0");
+const json = () => JSON.parse(new TextDecoder().decode(page.bytes()));
+
+const wasm = decode(WASM), page = machine(wasm);
+for (const s of SONGS) { s.mod = decode(s.mod); s.story = decode(s.story); }
+
+let lang = (navigator.language || "en").startsWith("fr") ? "fr" : "en";
+let current, score, steps = [], step = 0, shown = -1, cells = [], at = 0, playing = false, muted = 0, timer = 0;
+let waves = null, audio = null, node = null;
+const t = key => TEXT[lang][key];
+const tell = (...message) => node && node.port.postMessage(message);
+
+// --- Drawing
+
+function words() {
+  document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
+  for (const l of ["fr", "en"]) $(l).setAttribute("aria-pressed", l === lang);
+  $("intro").replaceChildren(...t("intro").map((s, i) => i === 3 ? make("b", {className: "a"}, s) : i === 5 ? make("b", {className: "h"}, s) : s));
+  $("step").setAttribute("aria-label", t("build"));
+  $("play").textContent = playing ? t("stop") : t("play");
+  $("about").textContent = current.about ? current.about[lang] : steps.length ? t("yours") : t("nostory");
+  heads(); shares(); caption();
+}
+
+function heads() {
+  $("score").style.setProperty("--v", score.voices);
+  $("score").style.setProperty("--cw", "12ch");
+  $("scroller").classList.toggle("few", score.voices <= 4);
+  $("head").replaceChildren(make("span"), ...Array.from({length: score.voices}, (_, v) => {
+    const b = make("button", {onclick() { muted ^= 1 << v; tell("mute", muted); mutes(); }}, `${t("voice")} ${v + 1}`, make("canvas"));
+    return b;
+  }));
+  mutes(); scopes();
+}
+function mutes() {
+  [...$("head").querySelectorAll("button")].forEach((b, v) => { const off = !!(muted >> v & 1); b.classList.toggle("off", off); b.setAttribute("aria-pressed", off); });
+}
+
+function half(tag, text, author, blank) {
+  return make(tag, {className: text === blank ? "" : "n" + author}, text);
+}
+function drawPattern(p, fresh) {
+  const old = cells;
+  cells = Array.from({length: 64 * score.voices}, () => ["...", "..", "...", 0, 0]);
+  for (const [r, v, ...cell] of score.patterns[p] || []) cells[r * score.voices + v] = cell;
+  const same = p === shown && old.length === cells.length;
+  const draw = i => {
+    const [n, s, e, a, b] = cells[i];
+    return make("span", {}, half("b", n, a, "..."), make("s", {}, " ", half("u", s, a, "..")), " ", half("u", e, b, "..."));
+  };
+  if (same) {
+    const rows = $("rows").children;
+    cells.forEach((cell, i) => {
+      if (cell.join() === old[i].join()) return;
+      const span = draw(i);
+      if (fresh && cell.slice(0, 3).join("") !== "........") span.className = "fresh";
+      rows[Math.floor(i / score.voices)].children[1 + i % score.voices].replaceWith(span);
+    });
+  } else {
+    $("rows").replaceChildren(...Array.from({length: 64}, (_, r) =>
+      make("div", {className: "r cols" + (r % 4 ? "" : " beat")}, make("i", {}, two(r)), ...Array.from({length: score.voices}, (_, v) => draw(r * score.voices + v)))));
+  }
+  shown = p;
+}
+
+function shares() {
+  const [agent, human, nobody] = score.shares, all = agent + human + nobody || 1;
+  const list = [[t("human"), human, 2], [t("agent"), agent, 1], [t("nobody"), nobody, 0]].filter(([, n, a]) => n || a);
+  $("share").replaceChildren(...list.map(([, n, a]) => { const e = make("span"); e.style.cssText = `width:${n / all * 100}%;background:${COLOURS[a]}`; return e; }));
+  $("legend").replaceChildren(...list.map(([name, n, a]) => { const e = make("div", {}, make("span", {}, name), make("span", {}, String(n))); e.style.color = COLOURS[a]; return e; }));
+}
+
+function drawMap() {
+  const wanted = score.orders.length;
+  if ($("map").children.length !== wanted)
+    $("map").replaceChildren(...score.orders.map((_, i) => make("button", {onclick() { go(i); }}, make("canvas", {width: 88, height: 256}), make("span"), make("i", {hidden: true}))));
+  [...$("map").children].forEach((b, i) => {
+    const p = score.orders[i], c = b.firstChild.getContext("2d"), w = 88 / score.voices;
+    b.children[1].textContent = two(p);
+    b.setAttribute("aria-label", `${two(i)} · pattern ${two(p)}`);
+    c.fillStyle = "#1d202a"; c.fillRect(0, 0, 88, 256);
+    for (const [r, v, n, , , a, e] of score.patterns[p] || []) {
+      const note = n !== "...";
+      c.globalAlpha = note ? 1 : .45;
+      c.fillStyle = COLOURS[note ? a : e];
+      c.fillRect(v * w + 1, r * 4, note ? w - 2 : w / 3, note ? 5 : 3);
+    }
+    c.globalAlpha = 1;
+  });
+}
+
+function place() {
+  const position = Math.min(at >> 6, score.orders.length - 1), row = at & 63, pattern = score.orders[position];
+  if (pattern !== shown) drawPattern(pattern);
+  const small = matchMedia("(max-width:600px)").matches;
+  $("rows").style.transform = `translateY(${(small ? 20 * 6 : 22 * 8) - row * (small ? 20 : 22)}px)`;
+  [...$("map").children].forEach((b, i) => {
+    const on = i === position, line = b.lastChild;
+    if (on && !b.classList.contains("on")) { const m = $("map"); m.scrollTo({top: b.offsetTop - m.offsetTop - 40, left: b.offsetLeft - m.offsetLeft - 40}); }
+    b.classList.toggle("on", on); line.hidden = !on;
+    if (on) line.style.top = 3 + row / 64 * b.firstChild.clientHeight + "px";
+  });
+}
+
+function scopes() {
+  [...$("head").querySelectorAll("canvas")].forEach((c, v) => {
+    const w = c.width = c.clientWidth * 2, h = c.height = 88, g = c.getContext("2d");
+    g.strokeStyle = waves && playing ? "#c9ccd6" : "#555e70"; g.lineWidth = 3; g.beginPath();
+    for (let i = 0; i < 128; i++) { const y = waves && playing ? waves[v * 128 + i] || 0 : 0; g.lineTo(i / 127 * w, h / 2 - Math.max(-1, Math.min(1, y * 1.3)) * (h / 2 - 3)); }
+    g.stroke();
+  });
+}
+
+function caption() {
+  if (!steps.length) return;
+  const [author, kind, , what] = steps[step - 1] || [];
+  if (!step) $("what").textContent = t("empty");
+  else {
+    const name = make("b", {}, author === 1 ? t("agent") : t("human")); name.style.color = COLOURS[author];
+    $("what").replaceChildren(name, `${kind === "edit" ? "" : " " + t(kind)}${lang === "fr" ? " : " : ": "}${Object.hasOwn(t("what"), what) ? t("what")[what] : what} · ${t("steps")(step, steps.length)}`);
+  }
+  const c = $("ticks"), w = c.width = c.clientWidth * 2, g = c.getContext("2d"), each = w / steps.length;
+  c.height = 52;
+  steps.forEach(([a], i) => { g.globalAlpha = i < step ? 1 : .3; g.fillStyle = COLOURS[a]; g.fillRect(i * each, 0, Math.max(1, each - (each > 6 ? 3 : 0)), 52); });
+}
+
+// --- Moving
+
+function seek(n) {
+  step = n;
+  page.x.seek(n); tell("seek", n);
+  page.x.score(); score = json();
+  $("step").value = n;
+  drawMap();
+  const p = score.orders[Math.min(at >> 6, score.orders.length - 1)];
+  if (p === shown) drawPattern(p, true);
+  place(); shares(); caption();
+}
+
+function open(song) {
+  $("error").textContent = "";
+  if (page.load(song, 44100, lang === "fr") < 0) { $("error").textContent = new TextDecoder().decode(page.bytes()); return; }
+  halt();
+  current = song; muted = 0; at = 0; shown = -1; waves = null;
+  page.x.story(); steps = json();
+  page.x.score(); score = json(); step = steps.length;
+  tell("load", song, score.voices);
+  $("story").hidden = $("build").hidden = !steps.length;
+  $("step").max = steps.length; $("step").value = steps.length;
+  [...$("songs").children].forEach((b, i) => b.setAttribute("aria-pressed", SONGS[i] === song));
+  drawMap(); words(); place();
+}
+
+async function sound() {
+  if (!node) {
+    audio = new AudioContext();
+    // A data URL, because Chromium refuses blobs when the page is opened from disk.
+    await audio.audioWorklet.addModule("data:text/javascript;charset=utf-8," + encodeURIComponent(WORKLET));
+    node = new AudioWorkletNode(audio, "smpltrckr", {numberOfInputs: 0, outputChannelCount: [2], processorOptions: {wasm}});
+    node.port.onmessage = ({data}) => { if (playing) [at, waves] = data; };
+    node.onprocessorerror = () => { $("error").textContent = t("noaudio"); halt(); };
+    node.connect(audio.destination);
+    tell("load", current, score.voices); tell("seek", step); tell("mute", muted);
+  }
+  await audio.resume();
+}
+async function go(position) {
+  try { await sound(); } catch (e) { node = null; $("error").textContent = `${t("noaudio")} (${e.message})`; return; }
+  at = position * 64; tell("play", position);
+  if (!playing) { playing = true; requestAnimationFrame(frame); }
+  $("play").textContent = t("stop");
+}
+function halt() {
+  clearInterval(timer); timer = 0;
+  tell("stop"); playing = false; $("play").textContent = t("play");
+  if (score) scopes();
+}
+function frame() {
+  if (!playing) return;
+  place(); scopes(); requestAnimationFrame(frame);
+}
+
+$("play").onclick = () => playing ? halt() : go(Math.min(at >> 6, score.orders.length - 1));
+$("build").onclick = async () => {
+  clearInterval(timer); seek(0); await go(0);
+  if (!playing) return;
+  // The whole story in about 45 seconds; long ones jump several steps at a time.
+  const wait = Math.max(120, Math.min(1500, 45000 / steps.length)), jump = Math.max(1, Math.ceil(steps.length * wait / 60000));
+  timer = setInterval(() => { seek(Math.min(steps.length, step + jump)); if (step === steps.length) clearInterval(timer); }, wait);
+};
+$("step").oninput = e => { clearInterval(timer); seek(+e.target.value); };
+for (const l of ["fr", "en"]) $(l).onclick = () => { lang = l; words(); place(); };
+$("view").onwheel = e => { if (playing || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); at = Math.max(0, Math.min(score.orders.length * 64 - 1, at + Math.sign(e.deltaY))); place(); };
+addEventListener("keydown", e => { if (e.key === " " && !/BUTTON|INPUT|A/.test(e.target.tagName)) { e.preventDefault(); $("play").click(); } });
+addEventListener("resize", () => { scopes(); caption(); place(); });
+
+async function read(files) {
+  const list = [...files], mod = list.find(f => /\.mod$|^mod\./i.test(f.name)), story = list.find(f => /\.jsonl$/i.test(f.name));
+  if (!mod) { $("error").textContent = t("nomod"); return; }
+  const bytes = async f => new Uint8Array(await f.arrayBuffer());
+  open({mod: await bytes(mod), story: story ? await bytes(story) : new Uint8Array(), author: 0});
+}
+$("open").onclick = () => $("files").click();
+$("files").onchange = e => { read(e.target.files); e.target.value = ""; };
+addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
+addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drop"); read(e.dataTransfer.files); });
+
+$("logo").innerHTML = LOGO.map((line, y) => [...line].map((c, x) => c === "█" ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="#fff"/>` : "").join("")).join("");
+$("songs").replaceChildren(...SONGS.map(s => make("button", {onclick() { open(s); }}, s.name)));
+open(SONGS[0]);
+}
+</script>
+</body>
+</html>
