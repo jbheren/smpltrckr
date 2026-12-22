@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
+<!--head-->
 <title>smpltrckr · Écouter la rencontre</title>
 <meta name="description" content="Des morceaux composés par un humain et un agent IA. On les écoute, et on voit qui a posé chaque note.">
+<!--/head-->
 <style>
 :root{color-scheme:dark;--bg:#1d202a;--panel:#252832;--line:#4a5468;--text:#c9ccd6;--dim:#8d96a8;--faint:#555e70;
 --strong:#fff;--agent:#6fe3a5;--human:#ffa27a;--nobody:#a9b1c0;--play:#27598c}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;scrollbar-width:none}
+::-webkit-scrollbar{display:none}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "JetBrains Mono","JetBrainsMono Nerd Font","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;overflow-x:clip}
 .wrap{max-width:1240px;margin:auto;padding:20px max(16px,3vw) 40px}
@@ -62,6 +65,7 @@ h2{font-size:15px;font-weight:400;color:var(--dim);margin:0 0 10px}
 #what{min-height:1.5em}
 footer{margin-top:32px;color:var(--dim);display:grid;gap:8px}
 a{color:var(--text)}
+#silent{color:var(--dim);margin-top:12px}
 #error{color:#ff9d9d;margin-top:12px}
 body.drop #main{outline:2px dashed #fff;outline-offset:6px}
 @media(max-width:900px){#main{grid-template-columns:minmax(0,1fr)}#map canvas{height:96px}#map{max-height:none;flex-wrap:nowrap;overflow-x:auto}#map button{flex:none}}
@@ -99,6 +103,7 @@ s{text-decoration:none}
       <input id="step" type="range" min="0" value="0">
       <div id="what" aria-live="off"></div>
     </div>
+    <p id="silent" data-t="silent" hidden></p>
     <div id="error" role="alert"></div>
   </div>
   <div id="side">
@@ -109,6 +114,7 @@ s{text-decoration:none}
 <footer>
   <p data-t="how"></p>
   <p><a href="https://github.com/jbheren/smpltrckr">github.com/jbheren/smpltrckr</a> · <span data-t="licence"></span></p>
+<!--foot-->
 </footer>
 </div>
 <script>
@@ -125,7 +131,7 @@ const TEXT = {
     how: "Dans une case : la note, l'instrument, l'effet. Cliquer sur une voie la coupe. Le fichier .story.jsonl que smpltrckr écrit à côté du morceau dit qui a posé chaque note : ouvrez les deux ensemble.",
     licence: "code GPL-3.0, morceaux CC BY-NC-SA 4.0",
     nostory: "Ce fichier n'a pas de récit : on ne sait pas qui a posé les notes.", yours: "Votre fichier.",
-    noaudio: "Ce navigateur ne peut pas jouer le son ici.", nomod: "Choisissez un fichier .mod, seul ou avec son .story.jsonl.",
+    noaudio: "Ce navigateur ne peut pas jouer le son ici.", silent: "Pas de son ? Désactivez le mode silencieux de l'iPhone.", nomod: "Choisissez un fichier .mod, seul ou avec son .story.jsonl.",
     undo: "annule", redo: "rétablit",
     what: {drums: "la batterie", "hi-hat": "le charleston", bass: "la basse", melody: "la mélodie", glides: "les glissés entre les notes de l'humain",
       "copy of the first pattern": "une copie du premier motif, pour la suite", "counter-melody": "le contre-chant, à la place du charleston"},
@@ -139,7 +145,7 @@ const TEXT = {
     how: "In a cell: the note, the instrument, the effect. Click a voice to mute it. The .story.jsonl file that smpltrckr writes next to a song says who wrote each note: open both together.",
     licence: "code GPL-3.0, songs CC BY-NC-SA 4.0",
     nostory: "This file has no story: nobody knows who wrote the notes.", yours: "Your file.",
-    noaudio: "This browser cannot play sound here.", nomod: "Choose a .mod file, alone or with its .story.jsonl.",
+    noaudio: "This browser cannot play sound here.", silent: "No sound? Turn off the iPhone's silent mode.", nomod: "Choose a .mod file, alone or with its .story.jsonl.",
     undo: "undoes", redo: "redoes",
     what: {glides: "glides between the human's notes", "copy of the first pattern": "a copy of the first pattern, to go on", "counter-melody": "a counter-melody, in place of the hi-hat"},
   },
@@ -197,7 +203,7 @@ for (const s of SONGS) { s.mod = decode(s.mod); s.story = decode(s.story); }
 
 let lang = (navigator.language || "en").startsWith("fr") ? "fr" : "en";
 let current, score, steps = [], step = 0, shown = -1, cells = [], at = 0, playing = false, muted = 0, timer = 0;
-let waves = null, audio = null, node = null;
+let waves = null, audio = null, node = null, loading = null;
 const t = key => TEXT[lang][key];
 const tell = (...message) => node && node.port.postMessage(message);
 
@@ -344,8 +350,11 @@ function open(song) {
 }
 
 async function sound() {
+  // iPhones only let sound start inside the tap itself, and mute it with the silent switch.
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
+  audio ??= new AudioContext();
+  const awake = audio.resume();
   if (!node) {
-    audio = new AudioContext();
     // A data URL, because Chromium refuses blobs when the page is opened from disk.
     await audio.audioWorklet.addModule("data:text/javascript;charset=utf-8," + encodeURIComponent(WORKLET));
     node = new AudioWorkletNode(audio, "smpltrckr", {numberOfInputs: 0, outputChannelCount: [2], processorOptions: {wasm}});
@@ -354,10 +363,10 @@ async function sound() {
     node.connect(audio.destination);
     tell("load", current, score.voices); tell("seek", step); tell("mute", muted);
   }
-  await audio.resume();
+  await awake;
 }
 async function go(position) {
-  try { await sound(); } catch (e) { node = null; $("error").textContent = `${t("noaudio")} (${e.message})`; return; }
+  try { await (loading ??= sound()); } catch (e) { node = null; $("error").textContent = `${t("noaudio")} (${e.message})`; return; } finally { loading = null; }
   at = position * 64; tell("play", position);
   if (!playing) { playing = true; requestAnimationFrame(frame); }
   $("play").textContent = t("stop");
@@ -398,6 +407,7 @@ addEventListener("dragover", e => { e.preventDefault(); document.body.classList.
 addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
 addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drop"); read(e.dataTransfer.files); });
 
+$("silent").hidden = !/iPhone|iPad/.test(navigator.userAgent);
 $("logo").innerHTML = LOGO.map((line, y) => [...line].map((c, x) => c === "█" ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="#fff"/>` : "").join("")).join("");
 $("songs").replaceChildren(...SONGS.map(s => make("button", {onclick() { open(s); }}, s.name)));
 open(SONGS[0]);
